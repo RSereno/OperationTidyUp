@@ -85,19 +85,7 @@ public partial class Hud : CanvasLayer
     {
         var b = new Button();
         b.CustomMinimumSize = minSize;
-        b.AddThemeFontSizeOverride("font_size", size);
-        b.AddThemeColorOverride("font_color", fg);
-        b.AddThemeColorOverride("font_hover_color", fg);
-        b.AddThemeColorOverride("font_pressed_color", fg);
-        b.AddThemeColorOverride("font_focus_color", fg);
-        var normal = Box(bg, new Color(0f, 0f, 0f, 0f), 0, 18, 18);
-        var hover = Box(bg.Lightened(0.15f), new Color(0f, 0f, 0f, 0f), 0, 18, 18);
-        var pressed = Box(bg.Darkened(0.1f), new Color(0f, 0f, 0f, 0f), 0, 18, 18);
-        b.AddThemeStyleboxOverride("normal", normal);
-        b.AddThemeStyleboxOverride("hover", hover);
-        b.AddThemeStyleboxOverride("pressed", pressed);
-        b.AddThemeStyleboxOverride("focus", normal);
-        b.FocusMode = Control.FocusModeEnum.None;
+        UiKit.StyleButton(b, bg, fg, size, false, 16);
         parent.AddChild(b);
         return b;
     }
@@ -106,6 +94,7 @@ public partial class Hud : CanvasLayer
     public void Init(Main game)
     {
         g = game;
+        UiKit.Sound = g.Audio;
         Layer = 5;
         root = new Control(); root.MouseFilter = Control.MouseFilterEnum.Ignore; Full(root); AddChild(root);
 
@@ -181,7 +170,8 @@ public partial class Hud : CanvasLayer
         overlay.AddChild(margin);
         var scroll = new ScrollContainer(); scroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled; margin.AddChild(scroll);
         var center = new CenterContainer(); center.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill; center.SizeFlagsVertical = Control.SizeFlags.ExpandFill; scroll.AddChild(center);
-        var box = new VBoxContainer(); box.AddThemeConstantOverride("separation", 10); center.AddChild(box);
+        var pausePanel = new PanelContainer(); pausePanel.AddThemeStyleboxOverride("panel", UiKit.PanelStyle()); center.AddChild(pausePanel);
+        var box = new VBoxContainer(); box.AddThemeConstantOverride("separation", 10); pausePanel.AddChild(box);
 
         ovTitle = Lbl(box, 40, new Color(1f, 0.84f, 0.42f), HorizontalAlignment.Center);
         ovSub = Lbl(box, 24, Colors.White, HorizontalAlignment.Center);
@@ -234,7 +224,8 @@ public partial class Hud : CanvasLayer
         victory = new ColorRect(); victory.Color = new Color(1f, 0.82f, 0.4f, 0.55f); victory.MouseFilter = Control.MouseFilterEnum.Stop; victory.Visible = false;
         Full(victory); root.AddChild(victory);
         var cc = new CenterContainer(); Full(cc); cc.MouseFilter = Control.MouseFilterEnum.Ignore; victory.AddChild(cc);
-        var box = new VBoxContainer(); box.AddThemeConstantOverride("separation", 14); cc.AddChild(box);
+        var winPanel = new PanelContainer(); winPanel.AddThemeStyleboxOverride("panel", UiKit.PanelStyle(true)); cc.AddChild(winPanel);
+        var box = new VBoxContainer(); box.AddThemeConstantOverride("separation", 14); winPanel.AddChild(box);
         winH = Lbl(box, 40, Colors.White, HorizontalAlignment.Center);
         winH.AddThemeConstantOverride("outline_size", 10); winH.AddThemeColorOverride("font_outline_color", new Color(0.36f, 0.29f, 0.49f));
         winP = Lbl(box, 18, new Color(0.29f, 0.2f, 0.4f), HorizontalAlignment.Center);
