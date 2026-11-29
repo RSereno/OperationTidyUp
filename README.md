@@ -73,3 +73,23 @@ The contextual action hint (e.g. "Pick up", "Dump in bin") now appears at the sa
 
 ## Main menu
 Play opens the level select. Continue starts the latest unlocked level (what Play used to do). The shop button is gone from the main menu; the shop stays available from the pause menu and the end-of-level screen.
+
+## Lead tongs (shop, from level 2)
+35 coins. With the tongs the radioactive poop's pulses no longer knock you back or slow you down (a short message shows instead).
+
+## Super-absorbent mop (shop, from level 2)
+45 coins. Puddles shrink 1.7x faster under the mop (the water use per second is unchanged, so each puddle also costs less water).
+
+## Mini pressure hose (shop, from level 3)
+50 coins. Dried mess (crusts) comes off 2.5x faster when scraping.
+
+## Bribe treat (shop, from level 2)
+40 coins. Buba runs 30% slower during his panic, giving more time to clean up around his drops.
+
+## Menu polish
+- New `Scripts/UiKit.cs`: one look for every menu (rounded panel behind each page, pressable buttons with a darker lip, hover grow, click and hover sounds).
+- Main menu: panel, breathing title, page fade-in, compact layout on short or narrow screens, keyboard / gamepad focus (arrows + Enter).
+- Level select: a card per level with a picture, the level name and its status (Completed / Ready to play / locked).
+- Shop: a row per item with a picture, name, description and price (red when you cannot afford it, green when owned), coin counter with a coin icon.
+- Pause and victory screens use the same panels and buttons.
+- Pictures are drawn in code. To use your own, put PNG files in `res://art/ui/` named `lvl1.png` ... `lvl4.png`, `lock.png`, `coin.png`, and one per shop item id: `shovel2`, `shovel3`, `bucket`, `slippers`, `spray`, `tongs`, `mop2`, `hose`, `treat`. A PNG replaces the drawn icon automatically.

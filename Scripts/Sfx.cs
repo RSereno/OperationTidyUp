@@ -38,6 +38,8 @@ public partial class Sfx : Node
         cache["swish"] = Wav(Noise(0.13f, 0.14f, "hp", 3500f));
         cache["splat"] = Wav(Mix(Noise(0.2f, 0.32f, "lp", 500f), Blip(320f, 70f, 0.18f, 0, 0.3f), 0));
         cache["bark"] = Wav(Mix(Blip(560f, 300f, 0.12f, 3, 0.13f), Blip(520f, 270f, 0.12f, 3, 0.13f), (int)(0.17f * Rate)));
+        cache["click"] = Wav(Mix(Blip(420f, 700f, 0.07f, 2, 0.12f), Blip(800f, 900f, 0.05f, 1, 0.05f), (int)(0.02f * Rate)));
+        cache["tick"] = Wav(Blip(900f, 980f, 0.025f, 1, 0.045f));
         cache["pop"] = Wav(Blip(180f, 520f, 0.15f, 2, 0.12f));
         cache["scoop"] = Wav(Mix(Noise(0.12f, 0.2f, "lp", 900f), Blip(200f, 420f, 0.1f, 0, 0.15f), 0));
         cache["buzz"] = Wav(Mix(Blip(170f, 110f, 0.22f, 3, 0.14f), Blip(160f, 100f, 0.22f, 3, 0.14f), (int)(0.12f * Rate)));
@@ -175,6 +177,8 @@ public partial class Sfx : Node
     public void Splat() { Fx("splat"); }
     public void Bark() { Fx("bark"); }
     public void Pop() { Fx("pop"); }
+    public void Click() { Fx("click"); }
+    public void Tick() { Fx("tick"); }
     public void Scoop() { Fx("scoop"); }
     public void Buzz() { Fx("buzz"); }
     public void Slip() { Fx("slip"); }
