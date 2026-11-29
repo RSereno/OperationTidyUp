@@ -99,6 +99,7 @@ public static class Cfg
 
     static Cfg() { SetLevel(1); }
 
+    public static bool Tongs { get { return Shop.Has("tongs"); } }
     public static bool AntiSlip { get { return Shop.Has("slippers"); } }
     public static int CarryMax { get { return 1 + (Shop.Has("shovel2") ? 1 : 0) + (Shop.Has("shovel3") ? 1 : 0); } }
     public static int SprayMax { get { return Lvl.Spray > 0 ? Lvl.Spray + (Shop.Has("spray") ? 4 : 0) : 0; } }

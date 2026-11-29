@@ -166,7 +166,7 @@ public partial class Buba : CharacterBody3D
             float lat = Mathf.Sin(zig * 11f) * 3.6f;
             if (goDrop) lat *= Mathf.Clamp(d / 1.8f, 0.1f, 1f);
             float fx = Mathf.Sin(a), fz = Mathf.Cos(a), rx = Mathf.Cos(a), rz = -Mathf.Sin(a);
-            float spd = 5.6f * Cfg.Lvl.BubaSpeed;
+            float spd = 5.6f * Cfg.Lvl.BubaSpeed * (Shop.Has("treat") ? 0.7f : 1f);   // the bribe treat: a calmer, slower Buba
             vx = fx * spd + rx * lat; vz = fz * spd + rz * lat;
             moving = true; wag += dt * 28f;
             if (goDrop && (d < 0.8f || PanicT > 7f))
