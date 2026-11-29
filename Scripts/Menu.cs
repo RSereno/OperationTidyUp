@@ -6,7 +6,9 @@ public partial class MainMenu : CanvasLayer
 {
     Main g;
     Control root;
-    VBoxContainer pageMain, pageLevels, pageSettings, pageShop;
+    VBoxContainer pageMain, pageLevels, pageSettings, pageShop, pageHow;
+    Label howTitleL, howP1, howP2, howCtl;
+    Button howBtn, back4;
     Label coinsL;
     Button shopBtn, back3;
     readonly List<Button> shopBtns = new List<Button>();
@@ -41,11 +43,12 @@ public partial class MainMenu : CanvasLayer
         subL = Lbl(col, 26, Colors.White); subL.AddThemeConstantOverride("outline_size", 10);
         gapC = new Control(); gapC.CustomMinimumSize = new Vector2(0f, 14f); col.AddChild(gapC);
 
-        pageMain = Page(col); pageLevels = Page(col); pageSettings = Page(col); pageShop = Page(col);
+        pageMain = Page(col); pageLevels = Page(col); pageSettings = Page(col); pageShop = Page(col); pageHow = Page(col);
 
-        playBtn = Btn(pageMain, new Color(1f, 0.84f, 0.42f), 26, 300f, 60f, () => g.PlayLevel(Save.Unlocked));
-        levelsBtn = Btn(pageMain, new Color(0.8f, 0.9f, 1f), 20, 300f, 48f, () => Show(1));
-        shopBtn = Btn(pageMain, new Color(1f, 0.93f, 0.6f), 20, 300f, 48f, () => Show(3));
+        playBtn = Btn(pageMain, new Color(1f, 0.84f, 0.42f), 26, 300f, 60f, () => Show(1));                 // Play -> level select
+        levelsBtn = Btn(pageMain, new Color(0.8f, 0.9f, 1f), 20, 300f, 48f, () => g.PlayLevel(Save.Unlocked)); // Continue -> latest unlocked level
+        shopBtn = new Button();                                                                                 // shop is only reachable from the pause / end-of-level screens
+        howBtn = Btn(pageMain, new Color(0.8f, 0.9f, 1f), 20, 300f, 48f, () => Show(4));
         settingsBtn = Btn(pageMain, Colors.White, 20, 300f, 48f, () => Show(2));
         quitBtn = Btn(pageMain, new Color(1f, 0.78f, 0.82f), 18, 300f, 42f, () => g.GetTree().Quit());
         quitBtn.Visible = OS.GetName() != "Android" && OS.GetName() != "iOS";
@@ -72,6 +75,11 @@ public partial class MainMenu : CanvasLayer
         }
         back3 = Btn(pageShop, new Color(0.9f, 0.9f, 0.95f), 18, 420f, 42f, () => { if (shopOnly) Close(); else Show(0); });
 
+        howTitleL = Lbl(pageHow, 30, new Color(1f, 0.84f, 0.42f)); howTitleL.AddThemeConstantOverride("outline_size", 10);
+        howP1 = Lbl(pageHow, 16, Colors.White); howP2 = Lbl(pageHow, 16, Colors.White); howCtl = Lbl(pageHow, 15, new Color(1f, 0.93f, 0.7f));
+        foreach (var l in new[] { howP1, howP2, howCtl }) { l.AutowrapMode = TextServer.AutowrapMode.WordSmart; l.CustomMinimumSize = new Vector2(560f, 0f); l.AddThemeConstantOverride("outline_size", 8); }
+        back4 = Btn(pageHow, new Color(0.9f, 0.9f, 0.95f), 18, 340f, 42f, () => Show(0));
+
         langBtn = Btn(pageSettings, Colors.White, 18, 340f, 46f, () => Loc.Toggle());
         soundBtn = Btn(pageSettings, Colors.White, 18, 340f, 46f, () => { if (g.Audio != null) g.Audio.ToggleMute(); Relabel(); });
         miniBtn = Btn(pageSettings, Colors.White, 18, 340f, 46f, () => { g.ShowMinimap = !g.ShowMinimap; Save.Minimap = g.ShowMinimap; Save.Store(); Relabel(); });
@@ -93,10 +101,10 @@ public partial class MainMenu : CanvasLayer
 
     void Show(int page)
     {
-        pageMain.Visible = page == 0; pageLevels.Visible = page == 1; pageSettings.Visible = page == 2; pageShop.Visible = page == 3;
-        bool shop = page == 3;
+        pageMain.Visible = page == 0; pageLevels.Visible = page == 1; pageSettings.Visible = page == 2; pageShop.Visible = page == 3; pageHow.Visible = page == 4;
+        bool shop = page == 3 || page == 4;
         titleL.Visible = !shop; subL.Visible = !shop; gapC.Visible = !shop;
-        if (shop) shopScroll.CustomMinimumSize = new Vector2(450f, Mathf.Clamp(g.GetViewport().GetVisibleRect().Size.Y - 190f, 130f, 420f));
+        if (page == 3) shopScroll.CustomMinimumSize = new Vector2(450f, Mathf.Clamp(g.GetViewport().GetVisibleRect().Size.Y - 190f, 130f, 420f));
         Relabel();
     }
 
@@ -105,9 +113,11 @@ public partial class MainMenu : CanvasLayer
         if (g == null) return;
         titleL.Text = Loc.T("ov_title");
         subL.Text = Loc.T("ov_sub");
-        playBtn.Text = Loc.T("menu_play") + "  ·  " + Loc.T("lvl_name" + Save.Unlocked);
-        levelsBtn.Text = Loc.T("menu_levels");
+        playBtn.Text = Loc.T("menu_play");
+        levelsBtn.Text = Loc.T("menu_continue") + "  ·  " + Loc.T("lvl_name" + Save.Unlocked);
         settingsBtn.Text = Loc.T("menu_settings");
+        howBtn.Text = Loc.T("how_title"); howTitleL.Text = Loc.T("how_title"); back4.Text = Loc.T("menu_back");
+        howP1.Text = Loc.T("p1"); howP2.Text = Loc.T("p2"); howCtl.Text = Loc.T(g.IsTouch ? "touch" : "desk");
         shopBtn.Text = Loc.T("menu_shop");
         coinsL.Text = Loc.T("shop_title", ("n", Save.Coins.ToString()));
         back3.Text = Loc.T("menu_back");

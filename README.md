@@ -61,3 +61,15 @@ The spray refill pack and the giant shovel unlock when you reach Level 3 (finish
 
 ## Room tiles and shovel model
 `res://art/room/` (wall.glb, wallWindow.glb, floorFull.glb) builds the floor and walls of the living room (levels 1 and 4) and the kitchen walls (level 3); the garden is unchanged. `res://art/tools/shovel.glb` is the first-person shovel (auto-rotated so the long axis is vertical with the blade down; if the dish faces the wrong way change `Assets.ShovelRoll` by 180). Missing files fall back to the old boxes / primitive shovel. Not used yet: floorCorner*, floorHalf, wallCorner*, wallDoorway*, wallHalf, wallWindowSlide. The output log prints the shovel's raw size ("Assets: ... size").
+
+## Pause menu layout
+Pause shows only Continue, Shop, How to play, Settings (language, sound) and Main menu (last). How to play is also in the main menu.
+
+## One info line at the top (HUD)
+The contextual action hint (e.g. "Pick up", "Dump in bin") now appears at the same top spot as the pop-up messages. Only one shows at a time; a message takes priority and the hint returns when it fades.
+
+## Shovel orientation
+`Assets.ShovelFlip` inverts the automatic blade-end detection (the blade showed up at the top of the handle). Set it to `false` to go back.
+
+## Main menu
+Play opens the level select. Continue starts the latest unlocked level (what Play used to do). The shop button is gone from the main menu; the shop stays available from the pause menu and the end-of-level screen.
