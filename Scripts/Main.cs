@@ -209,6 +209,10 @@ public partial class Main : Node3D
         carriedBody[2] = Top(Gfx.Sphere(carried, 0.13f, col[2], new Vector3(0f, 0.34f, 0f), 1f, false, 10), 13); carriedBody[2].Scale = new Vector3(1f, 0.65f, 1f);
         Top(Gfx.Sphere(carried, 0.045f, Colors.White, new Vector3(-0.06f, 0.24f, 0.14f), 1f, false, 8), 14);
         Top(Gfx.Sphere(carried, 0.045f, Colors.White, new Vector3(0.06f, 0.24f, 0.14f), 1f, false, 8), 14);
+        // pupils and mouth, like the poop on the floor
+        Top(Gfx.Sphere(carried, 0.024f, new Color(0.07f, 0.07f, 0.07f), new Vector3(-0.06f, 0.24f, 0.172f), 1f, false, 8), 15);
+        Top(Gfx.Sphere(carried, 0.024f, new Color(0.07f, 0.07f, 0.07f), new Vector3(0.06f, 0.24f, 0.172f), 1f, false, 8), 15);
+        Top(Gfx.Box(carried, new Vector3(0.06f, 0.012f, 0.01f), new Color(0.23f, 0.14f, 0.06f), new Vector3(0f, 0.17f, 0.158f)), 15);
 
         // mop (first person)
         mop = new Node3D(); cam.AddChild(mop);
@@ -870,6 +874,7 @@ public partial class Main : Node3D
     }
 
     // ------------------------------------------------------------ level 4: Dona Ermelinda's inspection
+
     void BossTick(float dt)
     {
         if (GraceLeft > 0f) GraceLeft = Mathf.Max(0f, GraceLeft - dt);

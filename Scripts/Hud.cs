@@ -14,7 +14,9 @@ public partial class Hud : CanvasLayer
     Minimap mini;
     ColorRect overlay;
     Label ovTitle, ovSub, ovText, ovP1, ovP2, ovCtl;
-    Button startBtn, langBtn, soundBtn;
+    Button startBtn, langBtn, soundBtn, howBtn, setBtn, backHow, backSet;
+    VBoxContainer pauseMain, pauseHow, pauseSet;
+    Label howTitle, setTitle;
     ColorRect victory;
     Label winH, winP;
     Button restartBtn, nextBtn, levelBtn, menuBtn, shopBtnP, shopBtnW;
@@ -184,23 +186,47 @@ public partial class Hud : CanvasLayer
         ovTitle = Lbl(box, 40, new Color(1f, 0.84f, 0.42f), HorizontalAlignment.Center);
         ovSub = Lbl(box, 24, Colors.White, HorizontalAlignment.Center);
         ovText = Lbl(box, 16, new Color(1f, 1f, 1f, 0.95f), HorizontalAlignment.Center);
-        ovP1 = Lbl(box, 14, new Color(1f, 1f, 1f, 0.88f), HorizontalAlignment.Center);
-        ovP2 = Lbl(box, 14, new Color(1f, 1f, 1f, 0.88f), HorizontalAlignment.Center);
-        ovCtl = Lbl(box, 13, new Color(1f, 0.93f, 0.7f), HorizontalAlignment.Center);
-        foreach (var l in new[] { ovText, ovP1, ovP2, ovCtl }) l.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        ovText.AutowrapMode = TextServer.AutowrapMode.WordSmart; ovText.CustomMinimumSize = new Vector2(420f, 0f);
 
-        startBtn = MakeButton(box, 22, new Color(1f, 0.84f, 0.42f), new Color(0.29f, 0.2f, 0.4f), new Vector2(260f, 52f));
+        // page 0: main pause buttons (Main menu is last)
+        pauseMain = new VBoxContainer(); pauseMain.AddThemeConstantOverride("separation", 10); box.AddChild(pauseMain);
+        startBtn = MakeButton(pauseMain, 22, new Color(1f, 0.84f, 0.42f), new Color(0.29f, 0.2f, 0.4f), new Vector2(260f, 52f));
         startBtn.Pressed += () => g.StartPressed();
-        levelBtn = MakeButton(box, 16, new Color(0.8f, 0.9f, 1f), Ink, new Vector2(220f, 40f));
-        levelBtn.Pressed += () => g.SelectLevel(Cfg.Lvl.No % Cfg.MaxLevel + 1);
-        menuBtn = MakeButton(box, 16, new Color(1f, 0.78f, 0.82f), Ink, new Vector2(220f, 40f));
-        menuBtn.Pressed += () => g.ToMenu();
-        shopBtnP = MakeButton(box, 16, new Color(1f, 0.93f, 0.6f), Ink, new Vector2(220f, 40f));
+        shopBtnP = MakeButton(pauseMain, 16, new Color(1f, 0.93f, 0.6f), Ink, new Vector2(260f, 42f));
         shopBtnP.Pressed += () => g.OpenShop();
-        langBtn = MakeButton(box, 14, Colors.White, Ink, new Vector2(180f, 36f));
+        howBtn = MakeButton(pauseMain, 16, new Color(0.8f, 0.9f, 1f), Ink, new Vector2(260f, 42f));
+        howBtn.Pressed += () => ShowPausePage(1);
+        setBtn = MakeButton(pauseMain, 16, Colors.White, Ink, new Vector2(260f, 42f));
+        setBtn.Pressed += () => ShowPausePage(2);
+        menuBtn = MakeButton(pauseMain, 16, new Color(1f, 0.78f, 0.82f), Ink, new Vector2(260f, 42f));
+        menuBtn.Pressed += () => g.ToMenu();
+
+        // page 1: how to play
+        pauseHow = new VBoxContainer(); pauseHow.AddThemeConstantOverride("separation", 10); box.AddChild(pauseHow);
+        howTitle = Lbl(pauseHow, 28, new Color(1f, 0.84f, 0.42f), HorizontalAlignment.Center);
+        ovP1 = Lbl(pauseHow, 14, new Color(1f, 1f, 1f, 0.88f), HorizontalAlignment.Center);
+        ovP2 = Lbl(pauseHow, 14, new Color(1f, 1f, 1f, 0.88f), HorizontalAlignment.Center);
+        ovCtl = Lbl(pauseHow, 13, new Color(1f, 0.93f, 0.7f), HorizontalAlignment.Center);
+        foreach (var l in new[] { ovP1, ovP2, ovCtl }) { l.AutowrapMode = TextServer.AutowrapMode.WordSmart; l.CustomMinimumSize = new Vector2(520f, 0f); }
+        backHow = MakeButton(pauseHow, 18, new Color(0.9f, 0.9f, 0.95f), Ink, new Vector2(260f, 44f));
+        backHow.Pressed += () => ShowPausePage(0);
+
+        // page 2: settings (language, sound)
+        pauseSet = new VBoxContainer(); pauseSet.AddThemeConstantOverride("separation", 10); box.AddChild(pauseSet);
+        setTitle = Lbl(pauseSet, 28, new Color(1f, 0.84f, 0.42f), HorizontalAlignment.Center);
+        langBtn = MakeButton(pauseSet, 16, Colors.White, Ink, new Vector2(260f, 44f));
         langBtn.Pressed += () => Loc.Toggle();
-        soundBtn = MakeButton(box, 14, Colors.White, Ink, new Vector2(180f, 36f));
+        soundBtn = MakeButton(pauseSet, 16, Colors.White, Ink, new Vector2(260f, 44f));
         soundBtn.Pressed += () => { if (g.Audio != null) g.Audio.ToggleMute(); };
+        backSet = MakeButton(pauseSet, 18, new Color(0.9f, 0.9f, 0.95f), Ink, new Vector2(260f, 44f));
+        backSet.Pressed += () => ShowPausePage(0);
+        ShowPausePage(0);
+    }
+
+    void ShowPausePage(int page)
+    {
+        pauseMain.Visible = page == 0; pauseHow.Visible = page == 1; pauseSet.Visible = page == 2;
+        ovTitle.Visible = page == 0; ovSub.Visible = page == 0; ovText.Visible = page == 0;
     }
 
     void BuildVictory()
@@ -234,8 +260,7 @@ public partial class Hud : CanvasLayer
         float mw = touch ? Mathf.Min(520f, vw - 154f) : Mathf.Min(560f, vw - 24f);
         float mx = touch ? 142f + (vw - 154f - mw) / 2f : (vw - mw) / 2f;
         msg.Position = new Vector2(mx, 76f); msg.Size = new Vector2(mw, 10f);
-        float pw = Mathf.Min(380f, vw - 24f);
-        prompt.Position = new Vector2((vw - pw) / 2f, vh / 2f + 40f); prompt.Size = new Vector2(pw, 10f);
+        prompt.Position = new Vector2(mx, 76f); prompt.Size = new Vector2(mw, 10f);      // same spot as the messages: one info line at the top
         scrapeBg.Position = new Vector2(vw / 2f - 40f, vh / 2f + 22f); scrapeBg.Size = new Vector2(80f, 9f);
         scrapeFill.Size = new Vector2(0f, 9f);
         banner.Position = new Vector2(0f, 112f); banner.Size = new Vector2(vw, 60f);
@@ -287,12 +312,14 @@ public partial class Hud : CanvasLayer
         ovSub.Text = Loc.T(overlayPaused ? "pa_sub" : "ov_sub");
         ovText.Text = Loc.T(overlayPaused ? "pa_text" : (Cfg.Lvl.No > 1 ? "ov_text" + Cfg.Lvl.No : "ov_text"));
         startBtn.Text = Loc.T((overlayPaused ? "resume" : "start") + sfx);
-        levelBtn.Text = Loc.T("level_btn", ("n", (Cfg.Lvl.No % Cfg.MaxLevel + 1).ToString()));
-        levelBtn.Visible = false; menuBtn.Text = Loc.T("menu_main"); menuBtn.Visible = overlayPaused; shopBtnP.Text = Loc.T("menu_shop"); shopBtnP.Visible = overlayPaused;
+        menuBtn.Text = Loc.T("menu_main"); shopBtnP.Text = Loc.T("menu_shop");
+        howBtn.Text = Loc.T("how_title"); setBtn.Text = Loc.T("menu_settings");
+        howTitle.Text = Loc.T("how_title"); setTitle.Text = Loc.T("menu_settings");
+        backHow.Text = Loc.T("menu_back"); backSet.Text = Loc.T("menu_back");
     }
 
     // ---------------------------------------------------------------- show / hide
-    public void ShowOverlay(bool paused) { overlayPaused = paused; RelabelOverlay(); overlay.Visible = true; }
+    public void ShowOverlay(bool paused) { overlayPaused = paused; ShowPausePage(0); RelabelOverlay(); overlay.Visible = true; }
     public void HideOverlay() { overlay.Visible = false; }
     public void ShowMsg(string text) { msg.Text = text; msg.Visible = true; msg.Size = new Vector2(msg.Size.X, 10f); }
     public void HideMsg() { msg.Visible = false; }
@@ -345,7 +372,7 @@ public partial class Hud : CanvasLayer
 
         bool ready;
         string pt = g.PromptText(out ready);
-        prompt.Text = pt; prompt.Visible = pt != "";
+        prompt.Text = pt; prompt.Visible = pt != "" && !msg.Visible;      // a message takes the info line; otherwise the action hint shows there
         prompt.AddThemeStyleboxOverride("normal", ready ? promptReady : promptIdle);
 
         bool showTools = playing;

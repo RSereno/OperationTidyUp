@@ -12,6 +12,7 @@ public static class Assets
     public const string Dog = "res://art/dog/animal-dog.glb";
     public const string RoomDir = "res://art/room/";
     public const string ToolDir = "res://art/tools/";
+    public const bool ShovelFlip = true;    // the blade-detection picked the wrong end for shovel.glb (blade ended up on top): invert it
     public const float ShovelRoll = 0f;     // spin the shovel model around its handle (degrees) if the blade dish faces the wrong way
 
     // Yaw in degrees so a model's front faces the right way. glTF models normally face +Z (towards you, south).
@@ -156,7 +157,7 @@ public static class Assets
             if (v.Y > hi - q) { txn = Mathf.Min(txn, v.X); txx = Mathf.Max(txx, v.X); tzn = Mathf.Min(tzn, v.Z); tzx = Mathf.Max(tzx, v.Z); }
         }
         float botArea = (bxx - bxn) * (bzx - bzn), topArea = (txx - txn) * (tzx - tzn);
-        if (topArea > botArea) rot = new Basis(Vector3.Right, Mathf.Pi) * rot;                // flip: blade down
+        if ((topArea > botArea) != ShovelFlip) rot = new Basis(Vector3.Right, Mathf.Pi) * rot;                // flip: blade down
         rot = new Basis(Vector3.Up, Mathf.DegToRad(ShovelRoll)) * rot;
         inst.Basis = rot;
         any = false;
