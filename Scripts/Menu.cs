@@ -18,17 +18,19 @@ public partial class MainMenu : CanvasLayer
     Button shopBtn, back3;
     Label titleL, subL;
     Button playBtn, levelsBtn, settingsBtn, quitBtn;
-    Button langBtn, soundBtn, miniBtn, back1, back2;
+    Button langBtn, musicBtn, sfxBtn, miniBtn, back1, back2;
     GridContainer levelGrid;
     readonly List<LevelCard> cards = new List<LevelCard>();
     readonly List<ShopRow> rows = new List<ShopRow>();
     readonly Dictionary<Button, float> wideW = new Dictionary<Button, float>();
     static readonly Color Ink = UiKit.Ink;
+    const float ScrollBarW = 28f;
 
     ScrollContainer shopScroll;
     Control gapC;
     bool shopOnly;
     int page;
+    int dragId = -1; float dragDist; bool suppressBuy;   // touch scrolling of the shop list
 
     public void Init(Main game, bool shopOnlyMode = false)
     {
@@ -105,6 +107,14 @@ public partial class MainMenu : CanvasLayer
         shopScroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled;
         shopScroll.CustomMinimumSize = new Vector2(450f, 300f);
         pageShop.AddChild(shopScroll);
+        // a fat, easy to grab scroll bar (the default one is a few pixels wide)
+        var vsb = shopScroll.GetVScrollBar();
+        vsb.CustomMinimumSize = new Vector2(ScrollBarW, 0f);
+        var grab = new StyleBoxFlat(); grab.BgColor = new Color(1f, 0.84f, 0.42f, 0.95f); grab.SetCornerRadiusAll(10);
+        var grabHi = new StyleBoxFlat(); grabHi.BgColor = new Color(1f, 0.92f, 0.62f); grabHi.SetCornerRadiusAll(10);
+        var track = new StyleBoxFlat(); track.BgColor = new Color(1f, 1f, 1f, 0.12f); track.SetCornerRadiusAll(10);
+        vsb.AddThemeStyleboxOverride("grabber", grab); vsb.AddThemeStyleboxOverride("grabber_highlight", grabHi);
+        vsb.AddThemeStyleboxOverride("grabber_pressed", grabHi); vsb.AddThemeStyleboxOverride("scroll", track);
         var shopList = new VBoxContainer(); shopList.AddThemeConstantOverride("separation", 8);
         shopList.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         shopScroll.AddChild(shopList);
@@ -115,7 +125,7 @@ public partial class MainMenu : CanvasLayer
             r.Btn = new Button();
             r.Btn.CustomMinimumSize = new Vector2(420f, 84f);
             UiKit.StyleButton(r.Btn, new Color(1f, 0.96f, 0.88f), Ink, 17, true, 16);
-            r.Btn.Pressed += () => { if (Shop.Buy(it)) { if (g.Audio != null) g.Audio.Ding(); Relabel(); } };
+            r.Btn.Pressed += () => { if (suppressBuy) return; if (Shop.Buy(it)) { if (g.Audio != null) g.Audio.Ding(); Relabel(); } };
             shopList.AddChild(r.Btn);
             var mc = new MarginContainer(); mc.SetAnchorsPreset(Control.LayoutPreset.FullRect); mc.MouseFilter = Control.MouseFilterEnum.Ignore;
             foreach (var side in new[] { "margin_left", "margin_right", "margin_top", "margin_bottom" }) mc.AddThemeConstantOverride(side, 8);
@@ -143,7 +153,8 @@ public partial class MainMenu : CanvasLayer
         // ---- settings
         settingsT = Lbl(pageSettings, 30, UiKit.Gold); settingsT.AddThemeConstantOverride("outline_size", 10);
         langBtn = Btn(pageSettings, Colors.White, 18, 340f, 46f, () => Loc.Toggle());
-        soundBtn = Btn(pageSettings, Colors.White, 18, 340f, 46f, () => { if (g.Audio != null) g.Audio.ToggleMute(); Relabel(); });
+        musicBtn = Btn(pageSettings, Colors.White, 18, 340f, 46f, () => { if (g.Audio != null) g.Audio.ToggleMusic(); Relabel(); });
+        sfxBtn = Btn(pageSettings, Colors.White, 18, 340f, 46f, () => { if (g.Audio != null) g.Audio.ToggleSfx(); Relabel(); });
         miniBtn = Btn(pageSettings, Colors.White, 18, 340f, 46f, () => { g.ShowMinimap = !g.ShowMinimap; Save.Minimap = g.ShowMinimap; Save.Store(); Relabel(); });
         back2 = Btn(pageSettings, new Color(0.9f, 0.9f, 0.95f), 18, 340f, 42f, () => Show(0));
 
@@ -158,6 +169,32 @@ public partial class MainMenu : CanvasLayer
         Show(shopOnly ? 3 : 0);
         Relabel();
         if (g.Ui != null) g.Ui.Visible = false;
+    }
+
+    // drag anywhere on the shop list to scroll it (the rows are buttons, which swallow the drag otherwise).
+    // A drag never counts as a tap on an item, so nothing gets bought by accident.
+    public override void _Input(InputEvent e)
+    {
+        if (page != 3 || shopScroll == null || !shopScroll.IsVisibleInTree()) { dragId = -1; return; }
+        if (e is InputEventScreenTouch t)
+        {
+            if (t.Pressed)
+            {
+                suppressBuy = false; dragDist = 0f;
+                Rect2 r = shopScroll.GetGlobalRect();
+                dragId = (r.HasPoint(t.Position) && t.Position.X < r.End.X - ScrollBarW - 4f) ? t.Index : -1;
+            }
+            else if (t.Index == dragId) dragId = -1;
+        }
+        else if (e is InputEventScreenDrag d && d.Index == dragId)
+        {
+            dragDist += Mathf.Abs(d.Relative.Y);
+            if (dragDist > 10f)
+            {
+                suppressBuy = true;
+                shopScroll.ScrollVertical -= Mathf.RoundToInt(d.Relative.Y);
+            }
+        }
     }
 
     public override void _ExitTree()
@@ -256,8 +293,8 @@ public partial class MainMenu : CanvasLayer
             UiKit.ApplyStyles(lc.Btn, !open ? new Color(0.78f, 0.76f, 0.86f) : (cur ? new Color(1f, 0.9f, 0.55f) : new Color(1f, 0.96f, 0.88f)), 18);
         }
         langBtn.Text = Loc.T("langBtn");
-        bool muted = g.Audio != null && g.Audio.Muted;
-        soundBtn.Text = Loc.T(muted ? "snd_off" : "snd_on").Replace(" (M)", "");
+        musicBtn.Text = Loc.T(g.Audio != null && g.Audio.MusicMuted ? "music_off" : "music_on");
+        sfxBtn.Text = Loc.T(g.Audio != null && g.Audio.SfxMuted ? "sfx_off" : "sfx_on");
         miniBtn.Text = Loc.T(g.ShowMinimap ? "mm_on" : "mm_off");
     }
 

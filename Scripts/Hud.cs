@@ -14,7 +14,7 @@ public partial class Hud : CanvasLayer
     Minimap mini;
     ColorRect overlay;
     Label ovTitle, ovSub, ovText, ovP1, ovP2, ovCtl;
-    Button startBtn, langBtn, soundBtn, howBtn, setBtn, backHow, backSet;
+    Button startBtn, langBtn, musicBtn, sfxBtn, howBtn, setBtn, backHow, backSet;
     VBoxContainer pauseMain, pauseHow, pauseSet;
     Label howTitle, setTitle;
     ColorRect victory;
@@ -206,8 +206,10 @@ public partial class Hud : CanvasLayer
         setTitle = Lbl(pauseSet, 28, new Color(1f, 0.84f, 0.42f), HorizontalAlignment.Center);
         langBtn = MakeButton(pauseSet, 16, Colors.White, Ink, new Vector2(260f, 44f));
         langBtn.Pressed += () => Loc.Toggle();
-        soundBtn = MakeButton(pauseSet, 16, Colors.White, Ink, new Vector2(260f, 44f));
-        soundBtn.Pressed += () => { if (g.Audio != null) g.Audio.ToggleMute(); };
+        musicBtn = MakeButton(pauseSet, 16, Colors.White, Ink, new Vector2(260f, 44f));
+        musicBtn.Pressed += () => { if (g.Audio != null) g.Audio.ToggleMusic(); };
+        sfxBtn = MakeButton(pauseSet, 16, Colors.White, Ink, new Vector2(260f, 44f));
+        sfxBtn.Pressed += () => { if (g.Audio != null) g.Audio.ToggleSfx(); };
         backSet = MakeButton(pauseSet, 18, new Color(0.9f, 0.9f, 0.95f), Ink, new Vector2(260f, 44f));
         backSet.Pressed += () => ShowPausePage(0);
         ShowPausePage(0);
@@ -359,7 +361,8 @@ public partial class Hud : CanvasLayer
         string st = Loc.T(g.Audio != null && g.Audio.Muted ? "snd_off" : "snd_on");
         if (g.IsTouch) st = st.Replace(" (M)", "");      // no keyboard on a phone
         snd.Text = Loc.T("coins_hud", ("n", Save.Coins.ToString())) + "  ·  " + st;
-        soundBtn.Text = st;
+        musicBtn.Text = Loc.T(g.Audio != null && g.Audio.MusicMuted ? "music_off" : "music_on");
+        sfxBtn.Text = Loc.T(g.Audio != null && g.Audio.SfxMuted ? "sfx_off" : "sfx_on");
 
         bool ready;
         string pt = g.PromptText(out ready);

@@ -93,3 +93,11 @@ Play opens the level select. Continue starts the latest unlocked level (what Pla
 - Shop: a row per item with a picture, name, description and price (red when you cannot afford it, green when owned), coin counter with a coin icon.
 - Pause and victory screens use the same panels and buttons.
 - Pictures are drawn in code. To use your own, put PNG files in `res://art/ui/` named `lvl1.png` ... `lvl4.png`, `lock.png`, `coin.png`, and one per shop item id: `shovel2`, `shovel3`, `bucket`, `slippers`, `spray`, `tongs`, `mop2`, `hose`, `treat`. A PNG replaces the drawn icon automatically.
+
+## Pause fix, separate music / sound effects, fading touch controls
+- Buba's model animation is frozen while the game is paused (it kept playing in place before).
+- Music and sound effects now have separate on/off switches in Settings (main menu and pause menu), both saved. The speaker button on the phone HUD and the M key still switch everything on or off at once. Old saves that were muted start with both muted.
+- Touch controls stay fully visible for the first 2 minutes of a level, then fade to 30% (they come back to full while a finger is on them). Change `FadeAfter` / `FadedAlpha` in `TouchControls.cs`.
+
+## Shop scrolling on phones
+The shop list scrolls by dragging anywhere on it (a drag never buys an item), and its scroll bar is now 28 px wide with a gold handle.

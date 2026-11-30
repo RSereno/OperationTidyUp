@@ -7,7 +7,7 @@ public static class Save
     const string Path = "user://save.cfg";
     public static int Unlocked = 1;        // highest level the player may start
     public static bool Minimap = true;
-    public static bool Muted = false;
+    public static bool MusicMuted = false, SfxMuted = false;
     public static int Coins = 0;
     public static readonly HashSet<string> Owned = new HashSet<string>();
     static bool loaded;
@@ -22,7 +22,9 @@ public static class Save
             if (cf.Load(Path) != Error.Ok) return;
             Unlocked = Mathf.Clamp(cf.GetValue("progress", "unlocked", 1).AsInt32(), 1, Cfg.MaxLevel);
             Minimap = cf.GetValue("settings", "minimap", true).AsBool();
-            Muted = cf.GetValue("settings", "muted", false).AsBool();
+            bool old = cf.GetValue("settings", "muted", false).AsBool();   // older saves had one mute for everything
+            MusicMuted = cf.GetValue("settings", "music_muted", old).AsBool();
+            SfxMuted = cf.GetValue("settings", "sfx_muted", old).AsBool();
             Coins = Mathf.Max(0, cf.GetValue("shop", "coins", 0).AsInt32());
             foreach (var id in cf.GetValue("shop", "owned", "").AsString().Split(',')) if (id != "") Owned.Add(id);
         }
@@ -37,7 +39,8 @@ public static class Save
             cf.Load(Path);
             cf.SetValue("progress", "unlocked", Unlocked);
             cf.SetValue("settings", "minimap", Minimap);
-            cf.SetValue("settings", "muted", Muted);
+            cf.SetValue("settings", "music_muted", MusicMuted);
+            cf.SetValue("settings", "sfx_muted", SfxMuted);
             cf.SetValue("shop", "coins", Coins);
             cf.SetValue("shop", "owned", string.Join(",", Owned));
             cf.Save(Path);

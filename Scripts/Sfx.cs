@@ -10,7 +10,8 @@ public partial class Sfx : Node
     readonly List<AudioStreamPlayer> pool = new List<AudioStreamPlayer>();
     readonly Dictionary<string, AudioStreamWav> cache = new Dictionary<string, AudioStreamWav>();
     int poolNext;
-    public bool Muted;
+    public bool MusicMuted, SfxMuted;
+    public bool Muted { get { return MusicMuted && SfxMuted; } }   // everything off (the speaker button / M key)
 
     string mode = "off";
     int step;
@@ -26,8 +27,8 @@ public partial class Sfx : Node
     public override void _Ready()
     {
         Save.Load();
-        Muted = Save.Muted;
-        AudioServer.SetBusMute(0, Muted);
+        MusicMuted = Save.MusicMuted; SfxMuted = Save.SfxMuted;
+        AudioServer.SetBusMute(0, false);
         for (int i = 0; i < PoolSize; i++)
         {
             var p = new AudioStreamPlayer();
@@ -147,8 +148,9 @@ public partial class Sfx : Node
     }
 
     // ---------------------------------------------------------------- playback
-    void Play(AudioStreamWav w)
+    void Play(AudioStreamWav w, bool music = true)
     {
+        if (music ? MusicMuted : SfxMuted) return;
         AudioStreamPlayer p = null;
         foreach (var c in pool) if (!c.Playing) { p = c; break; }
         if (p == null) { p = pool[poolNext]; poolNext = (poolNext + 1) % pool.Count; }
@@ -156,7 +158,7 @@ public partial class Sfx : Node
         p.Play();
     }
 
-    void Fx(string name) { AudioStreamWav w; if (cache.TryGetValue(name, out w)) Play(w); }
+    void Fx(string name) { AudioStreamWav w; if (cache.TryGetValue(name, out w)) Play(w, false); }
 
     void Note(int midi, float dur, int wave, float vol)
     {
@@ -188,7 +190,10 @@ public partial class Sfx : Node
     public void Ding() { Fx("ding"); }
     public void Win() { Fx("win"); }
 
-    public void ToggleMute() { Muted = !Muted; AudioServer.SetBusMute(0, Muted); Save.Muted = Muted; Save.Store(); }
+    void SaveMute() { Save.MusicMuted = MusicMuted; Save.SfxMuted = SfxMuted; Save.Store(); }
+    public void ToggleMute() { bool m = !Muted; MusicMuted = m; SfxMuted = m; SaveMute(); }   // quick button: everything off, or everything on
+    public void ToggleMusic() { MusicMuted = !MusicMuted; SaveMute(); }
+    public void ToggleSfx() { SfxMuted = !SfxMuted; SaveMute(); if (!SfxMuted) Click(); }
 
     public void SetMode(string m) { mode = m; step = 0; acc = 0.05; }   // "off", "calm" or "panic"
 
