@@ -11,6 +11,9 @@ public partial class TouchControls : Control
     int stickId = -1, lookId = -1, actId = -1;
     Vector2 stickBase, stickPos;
     const float StickR = 62f;
+    const float FadeAfter = 120f;     // seconds of play with the controls fully visible, then they fade
+    const float FadedAlpha = 0.3f;
+    float playedT, alpha = 1f;
 
     public void Init(Main game)
     {
@@ -102,7 +105,16 @@ public partial class TouchControls : Control
     {
         bool show = g != null && g.IsTouch && g.Mode == GameMode.Playing;
         if (Visible != show) Visible = show;
-        if (show) QueueRedraw();
+        if (g != null && g.Mode != GameMode.Playing && g.Mode != GameMode.Paused) { playedT = 0f; alpha = 1f; }   // new level: full visibility again
+        if (show)
+        {
+            playedT += (float)delta;
+            bool touching = stickId != -1 || actId != -1 || lookId != -1;
+            float target = (playedT > FadeAfter && !touching) ? FadedAlpha : 1f;
+            alpha = Mathf.MoveToward(alpha, target, (float)delta / (target < alpha ? 3f : 0.15f));
+            Modulate = new Color(1f, 1f, 1f, alpha);
+            QueueRedraw();
+        }
     }
 
     public override void _Draw()

@@ -111,7 +111,6 @@ public partial class Main : Node3D
 		OnResize();
 		Save.Load();
 		ShowMinimap = Save.Minimap;
-		Audio.Muted = AudioServer.IsBusMute(0);
 		Reset(GameMode.Title);
 		if (Cfg.AutoStart) { Cfg.AutoStart = false; StartPressed(); }   // coming from "Next level" / level select
 		else { Menu = new MainMenu(); AddChild(Menu); Menu.Init(this); }

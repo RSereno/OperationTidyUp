@@ -243,7 +243,7 @@ public partial class Buba : CharacterBody3D
                 string want = Moving ? (panic ? aRun : aWalk) : aIdle;
                 if (want != null && want != aCur) { ap.Play(want); aCur = want; }
                 if (want == null && aCur != null) { ap.Stop(); aCur = null; }
-                ap.SpeedScale = panic ? 1.4f : 1f;
+                ap.SpeedScale = g.Mode == GameMode.Paused ? 0f : (panic ? 1.4f : 1f);   // frozen in the pause menu
             }
             else visual.Position = new Vector3(0f, Mathf.Abs(Mathf.Sin(stepT * 0.5f)) * (Moving ? (panic ? 0.08f : 0.025f) : 0f), 0f);
             bang.Visible = panic;

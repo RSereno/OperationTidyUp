@@ -12,7 +12,7 @@ public static class Loc
     {
         ["title"] = "Operation Tidy-Up: Mission Poop-astrophe",
         ["hud_title"] = "Operation Tidy-Up\nLevel 1 · The Living Room",
-        ["cleaned"] = "Cleaned {n} / {t}", ["snd_on"] = "Sound: on (M)", ["snd_off"] = "Sound: off (M)",
+        ["cleaned"] = "Cleaned {n} / {t}", ["music_on"] = "Music: on", ["music_off"] = "Music: off", ["sfx_on"] = "Sound effects: on", ["sfx_off"] = "Sound effects: off", ["snd_on"] = "Sound: on (M)", ["snd_off"] = "Sound: off (M)",
         ["banner"] = "BUBA PANICS!",
         ["tool1"] = "1 · Shovel", ["tool2"] = "2 · Mop", ["tool3"] = "3 · Scraper", ["tool4"] = "4 · Spray",
         ["b_drop"] = "DROP", ["drop_hint"] = " · SPACE puts it down", ["drop_hint_touch"] = " · tap to put it down", ["dropped_choice"] = "Dropped the {c} poop. Pick it up again later!",
@@ -102,7 +102,7 @@ public static class Loc
     {
         ["title"] = "Operação Limpeza: Missão Cóc-tástrofe",
         ["hud_title"] = "Operação Limpeza\nNível 1 · A Sala de Estar",
-        ["cleaned"] = "Limpos {n} / {t}", ["snd_on"] = "Som: ligado (M)", ["snd_off"] = "Som: desligado (M)",
+        ["cleaned"] = "Limpos {n} / {t}", ["music_on"] = "Música: ligada", ["music_off"] = "Música: desligada", ["sfx_on"] = "Efeitos sonoros: ligados", ["sfx_off"] = "Efeitos sonoros: desligados", ["snd_on"] = "Som: ligado (M)", ["snd_off"] = "Som: desligado (M)",
         ["banner"] = "O BUBA ENLOUQUECEU!",
         ["tool1"] = "1 · Pá", ["tool2"] = "2 · Esfregona", ["tool3"] = "3 · Raspador", ["tool4"] = "4 · Spray",
         ["b_drop"] = "LARGAR", ["drop_hint"] = " · ESPAÇO larga", ["drop_hint_touch"] = " · toca para largar", ["dropped_choice"] = "Largaste o cocó {c}. Apanha-o mais tarde!",

@@ -93,3 +93,26 @@ Play opens the level select. Continue starts the latest unlocked level (what Pla
 - Shop: a row per item with a picture, name, description and price (red when you cannot afford it, green when owned), coin counter with a coin icon.
 - Pause and victory screens use the same panels and buttons.
 - Pictures are drawn in code. To use your own, put PNG files in `res://art/ui/` named `lvl1.png` ... `lvl4.png`, `lock.png`, `coin.png`, and one per shop item id: `shovel2`, `shovel3`, `bucket`, `slippers`, `spray`, `tongs`, `mop2`, `hose`, `treat`. A PNG replaces the drawn icon automatically.
+
+## Pause fix, separate music / sound effects, fading touch controls
+- Buba's model animation is frozen while the game is paused (it kept playing in place before).
+- Music and sound effects now have separate on/off switches in Settings (main menu and pause menu), both saved. The speaker button on the phone HUD and the M key still switch everything on or off at once. Old saves that were muted start with both muted.
+- Touch controls stay fully visible for the first 2 minutes of a level, then fade to 30% (they come back to full while a finger is on them). Change `FadeAfter` / `FadedAlpha` in `TouchControls.cs`.
+
+## Shop scrolling on phones
+The shop list scrolls by dragging anywhere on it (a drag never buys an item), and its scroll bar is now 28 px wide with a gold handle.
+
+## Audio buses and volume sliders
+- `default_bus_layout.tres` defines two buses under Master: **Music** and **SFX**. `Sfx.cs` routes every sound to one of them and creates the buses itself if that file is ever missing. Open the Audio tab in the editor to see and tweak them (effects like reverb can be added there).
+- Mute and volume now live on the buses. The Settings pages (main menu and pause menu) have a volume slider under each of the Music and Sound effects buttons; volumes are saved in `save.cfg`.
+- The phone speaker button and the M key still toggle everything at once.
+- The main menu Settings page scrolls on short screens.
+
+## Theme and scenes (step 2 of the scenes migration)
+- `Themes/tidyup.tres` is the game's UI theme (registered in `project.godot` as the project theme). Open it in the editor to change colours, borders and corners. It holds the button looks as *type variations* (`ButtonGold`, `ButtonBlue`, `ButtonCream`, `CardCurrent`, `ShopOwned`, ...), the panels (`PanelDark`, `PanelLight`), the slider and the scroll bars.
+- `UiKit.cs` picks those variations automatically. If the theme file is missing or fails to load, it falls back to the same look built in code, so the game still works.
+- `Scenes/LevelCard.tscn` and `Scenes/ShopRow.tscn` are the level select card and the shop item row. Open them in the editor to move things around or change fonts; `LevelCard.cs` and `ShopRow.cs` only expose the nodes (`%IconSlot`, `%NameLabel`, ...) that `Menu.cs` fills in. Keep those unique names if you rename or rearrange nodes.
+- Still built in code (next slices): the page layout of the main menu, the pause menu and the victory screen.
+
+## Scripts/Fallback
+The code-built fallbacks live in `Scripts/Fallback/`: `UiFallback.cs` (the button, panel, slider and scroll bar looks used when `Themes/tidyup.tres` does not load) and `IconView.cs` (the drawn icons used when there is no PNG in `art/ui/`). `UiKit.cs` keeps only the theme logic.

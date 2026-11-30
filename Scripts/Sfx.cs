@@ -10,7 +10,10 @@ public partial class Sfx : Node
     readonly List<AudioStreamPlayer> pool = new List<AudioStreamPlayer>();
     readonly Dictionary<string, AudioStreamWav> cache = new Dictionary<string, AudioStreamWav>();
     int poolNext;
-    public bool Muted;
+    public bool MusicMuted, SfxMuted;
+    public float MusicVol = 1f, SfxVol = 1f;
+    const string MusicBus = "Music", SfxBus = "SFX";
+    public bool Muted { get { return MusicMuted && SfxMuted; } }   // everything off (the speaker button / M key)
 
     string mode = "off";
     int step;
@@ -26,8 +29,10 @@ public partial class Sfx : Node
     public override void _Ready()
     {
         Save.Load();
-        Muted = Save.Muted;
-        AudioServer.SetBusMute(0, Muted);
+        MusicMuted = Save.MusicMuted; SfxMuted = Save.SfxMuted; MusicVol = Save.MusicVol; SfxVol = Save.SfxVol;
+        AudioServer.SetBusMute(0, false);
+        EnsureBus(MusicBus); EnsureBus(SfxBus);     // normally from default_bus_layout.tres; created here when that file is missing
+        ApplyBuses();
         for (int i = 0; i < PoolSize; i++)
         {
             var p = new AudioStreamPlayer();
@@ -147,16 +152,18 @@ public partial class Sfx : Node
     }
 
     // ---------------------------------------------------------------- playback
-    void Play(AudioStreamWav w)
+    void Play(AudioStreamWav w, bool music = true)
     {
+        if (music ? MusicMuted : SfxMuted) return;     // (the bus is muted too: this just skips the work)
         AudioStreamPlayer p = null;
         foreach (var c in pool) if (!c.Playing) { p = c; break; }
         if (p == null) { p = pool[poolNext]; poolNext = (poolNext + 1) % pool.Count; }
+        p.Bus = music ? MusicBus : SfxBus;
         p.Stream = w;
         p.Play();
     }
 
-    void Fx(string name) { AudioStreamWav w; if (cache.TryGetValue(name, out w)) Play(w); }
+    void Fx(string name) { AudioStreamWav w; if (cache.TryGetValue(name, out w)) Play(w, false); }
 
     void Note(int midi, float dur, int wave, float vol)
     {
@@ -188,7 +195,30 @@ public partial class Sfx : Node
     public void Ding() { Fx("ding"); }
     public void Win() { Fx("win"); }
 
-    public void ToggleMute() { Muted = !Muted; AudioServer.SetBusMute(0, Muted); Save.Muted = Muted; Save.Store(); }
+    static void EnsureBus(string name)
+    {
+        if (AudioServer.GetBusIndex(name) >= 0) return;
+        AudioServer.AddBus();
+        int i = AudioServer.BusCount - 1;
+        AudioServer.SetBusName(i, name);
+        AudioServer.SetBusSend(i, "Master");
+    }
+
+    // mute and volume live on the two buses (Master -> Music, SFX)
+    void ApplyBuses()
+    {
+        int m = AudioServer.GetBusIndex(MusicBus), s = AudioServer.GetBusIndex(SfxBus);
+        if (m >= 0) { AudioServer.SetBusMute(m, MusicMuted); AudioServer.SetBusVolumeDb(m, Mathf.LinearToDb(Mathf.Max(0.0001f, MusicVol))); }
+        if (s >= 0) { AudioServer.SetBusMute(s, SfxMuted); AudioServer.SetBusVolumeDb(s, Mathf.LinearToDb(Mathf.Max(0.0001f, SfxVol))); }
+    }
+
+    void SaveMute() { Save.MusicMuted = MusicMuted; Save.SfxMuted = SfxMuted; Save.MusicVol = MusicVol; Save.SfxVol = SfxVol; Save.Store(); ApplyBuses(); }
+    public void ToggleMute() { bool m = !Muted; MusicMuted = m; SfxMuted = m; SaveMute(); }   // quick button: everything off, or everything on
+    public void ToggleMusic() { MusicMuted = !MusicMuted; SaveMute(); }
+    public void ToggleSfx() { SfxMuted = !SfxMuted; SaveMute(); if (!SfxMuted) Click(); }
+    public void SetMusicVol(float v) { MusicVol = Mathf.Clamp(v, 0f, 1f); ApplyBuses(); }          // saved when the slider is released
+    public void SetSfxVol(float v) { SfxVol = Mathf.Clamp(v, 0f, 1f); ApplyBuses(); }
+    public void StoreVolumes() { SaveMute(); }
 
     public void SetMode(string m) { mode = m; step = 0; acc = 0.05; }   // "off", "calm" or "panic"
 

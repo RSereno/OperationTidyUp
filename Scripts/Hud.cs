@@ -14,7 +14,7 @@ public partial class Hud : CanvasLayer
     Minimap mini;
     ColorRect overlay;
     Label ovTitle, ovSub, ovText, ovP1, ovP2, ovCtl;
-    Button startBtn, langBtn, soundBtn, howBtn, setBtn, backHow, backSet;
+    Button startBtn, langBtn, musicBtn, sfxBtn, howBtn, setBtn, backHow, backSet;
     VBoxContainer pauseMain, pauseHow, pauseSet;
     Label howTitle, setTitle;
     ColorRect victory;
@@ -170,7 +170,7 @@ public partial class Hud : CanvasLayer
         overlay.AddChild(margin);
         var scroll = new ScrollContainer(); scroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled; margin.AddChild(scroll);
         var center = new CenterContainer(); center.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill; center.SizeFlagsVertical = Control.SizeFlags.ExpandFill; scroll.AddChild(center);
-        var pausePanel = new PanelContainer(); pausePanel.AddThemeStyleboxOverride("panel", UiKit.PanelStyle()); center.AddChild(pausePanel);
+        var pausePanel = new PanelContainer(); UiKit.StylePanel(pausePanel); center.AddChild(pausePanel);
         var box = new VBoxContainer(); box.AddThemeConstantOverride("separation", 10); pausePanel.AddChild(box);
 
         ovTitle = Lbl(box, 40, new Color(1f, 0.84f, 0.42f), HorizontalAlignment.Center);
@@ -206,8 +206,12 @@ public partial class Hud : CanvasLayer
         setTitle = Lbl(pauseSet, 28, new Color(1f, 0.84f, 0.42f), HorizontalAlignment.Center);
         langBtn = MakeButton(pauseSet, 16, Colors.White, Ink, new Vector2(260f, 44f));
         langBtn.Pressed += () => Loc.Toggle();
-        soundBtn = MakeButton(pauseSet, 16, Colors.White, Ink, new Vector2(260f, 44f));
-        soundBtn.Pressed += () => { if (g.Audio != null) g.Audio.ToggleMute(); };
+        musicBtn = MakeButton(pauseSet, 16, Colors.White, Ink, new Vector2(260f, 44f));
+        musicBtn.Pressed += () => { if (g.Audio != null) g.Audio.ToggleMusic(); };
+        UiKit.Slider(pauseSet, 260f, g.Audio != null ? g.Audio.MusicVol : 1f, v => { if (g.Audio != null) g.Audio.SetMusicVol(v); }, () => { if (g.Audio != null) g.Audio.StoreVolumes(); });
+        sfxBtn = MakeButton(pauseSet, 16, Colors.White, Ink, new Vector2(260f, 44f));
+        sfxBtn.Pressed += () => { if (g.Audio != null) g.Audio.ToggleSfx(); };
+        UiKit.Slider(pauseSet, 260f, g.Audio != null ? g.Audio.SfxVol : 1f, v => { if (g.Audio != null) g.Audio.SetSfxVol(v); }, () => { if (g.Audio != null) { g.Audio.StoreVolumes(); g.Audio.Click(); } });
         backSet = MakeButton(pauseSet, 18, new Color(0.9f, 0.9f, 0.95f), Ink, new Vector2(260f, 44f));
         backSet.Pressed += () => ShowPausePage(0);
         ShowPausePage(0);
@@ -224,7 +228,7 @@ public partial class Hud : CanvasLayer
         victory = new ColorRect(); victory.Color = new Color(1f, 0.82f, 0.4f, 0.55f); victory.MouseFilter = Control.MouseFilterEnum.Stop; victory.Visible = false;
         Full(victory); root.AddChild(victory);
         var cc = new CenterContainer(); Full(cc); cc.MouseFilter = Control.MouseFilterEnum.Ignore; victory.AddChild(cc);
-        var winPanel = new PanelContainer(); winPanel.AddThemeStyleboxOverride("panel", UiKit.PanelStyle(true)); cc.AddChild(winPanel);
+        var winPanel = new PanelContainer(); UiKit.StylePanel(winPanel, true); cc.AddChild(winPanel);
         var box = new VBoxContainer(); box.AddThemeConstantOverride("separation", 14); winPanel.AddChild(box);
         winH = Lbl(box, 40, Colors.White, HorizontalAlignment.Center);
         winH.AddThemeConstantOverride("outline_size", 10); winH.AddThemeColorOverride("font_outline_color", new Color(0.36f, 0.29f, 0.49f));
@@ -359,7 +363,8 @@ public partial class Hud : CanvasLayer
         string st = Loc.T(g.Audio != null && g.Audio.Muted ? "snd_off" : "snd_on");
         if (g.IsTouch) st = st.Replace(" (M)", "");      // no keyboard on a phone
         snd.Text = Loc.T("coins_hud", ("n", Save.Coins.ToString())) + "  ·  " + st;
-        soundBtn.Text = st;
+        musicBtn.Text = Loc.T(g.Audio != null && g.Audio.MusicMuted ? "music_off" : "music_on");
+        sfxBtn.Text = Loc.T(g.Audio != null && g.Audio.SfxMuted ? "sfx_off" : "sfx_on");
 
         bool ready;
         string pt = g.PromptText(out ready);

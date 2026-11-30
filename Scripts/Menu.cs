@@ -5,8 +5,7 @@ using System.Collections.Generic;
 // Also used on its own as the shop (opened from the pause menu or the end-of-level screen).
 public partial class MainMenu : CanvasLayer
 {
-    sealed class ShopRow { public Button Btn; public CenterContainer Slot; public Label Name, Desc, Price; public Control Coin; }
-    sealed class LevelCard { public Button Btn; public CenterContainer Slot; public Label Name, Stat; }
+    const string CardScene = "res://Scenes/LevelCard.tscn", RowScene = "res://Scenes/ShopRow.tscn";
 
     Main g;
     Control root;
@@ -18,22 +17,26 @@ public partial class MainMenu : CanvasLayer
     Button shopBtn, back3;
     Label titleL, subL;
     Button playBtn, levelsBtn, settingsBtn, quitBtn;
-    Button langBtn, soundBtn, miniBtn, back1, back2;
+    Button langBtn, musicBtn, sfxBtn, miniBtn, back1, back2;
     GridContainer levelGrid;
     readonly List<LevelCard> cards = new List<LevelCard>();
     readonly List<ShopRow> rows = new List<ShopRow>();
     readonly Dictionary<Button, float> wideW = new Dictionary<Button, float>();
     static readonly Color Ink = UiKit.Ink;
+    const float ScrollBarW = 28f;
 
-    ScrollContainer shopScroll;
+    ScrollContainer shopScroll, settingsScroll;
+    readonly List<HSlider> sliders = new List<HSlider>();
     Control gapC;
     bool shopOnly;
     int page;
+    int dragId = -1; float dragDist; bool suppressBuy;   // touch scrolling of the shop list
 
     public void Init(Main game, bool shopOnlyMode = false)
     {
         g = game; shopOnly = shopOnlyMode;
         UiKit.Sound = g.Audio;
+        UiKit.LogTheme();
         Layer = 20;
         root = new Control();
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
@@ -53,10 +56,13 @@ public partial class MainMenu : CanvasLayer
         gapC = new Control(); gapC.CustomMinimumSize = new Vector2(0f, 10f); gapC.MouseFilter = Control.MouseFilterEnum.Ignore; col.AddChild(gapC);
 
         panel = new PanelContainer();
-        panel.AddThemeStyleboxOverride("panel", UiKit.PanelStyle());
+        UiKit.StylePanel(panel);
         col.AddChild(panel);
 
-        pageMain = Page(panel); pageLevels = Page(panel); pageSettings = Page(panel); pageShop = Page(panel); pageHow = Page(panel);
+        pageMain = Page(panel); pageLevels = Page(panel); pageShop = Page(panel); pageHow = Page(panel);
+        // settings can be taller than a short phone screen, so it lives in a scroll container
+        settingsScroll = new ScrollContainer(); settingsScroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled; panel.AddChild(settingsScroll);
+        pageSettings = Page(settingsScroll); pageSettings.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
 
         // ---- main page
         playBtn = Btn(pageMain, new Color(1f, 0.84f, 0.42f), 26, 300f, 60f, () => Show(1));                    // Play -> level select
@@ -76,22 +82,10 @@ public partial class MainMenu : CanvasLayer
         for (int n = 1; n <= Cfg.MaxLevel; n++)
         {
             int lv = n;
-            var lc = new LevelCard();
-            lc.Btn = new Button();
-            lc.Btn.CustomMinimumSize = new Vector2(340f, 100f);
-            UiKit.StyleButton(lc.Btn, new Color(1f, 0.96f, 0.88f), Ink, 18, true, 18);
-            lc.Btn.Pressed += () => { if (lv <= Save.Unlocked) g.PlayLevel(lv); };
-            levelGrid.AddChild(lc.Btn);
-            var mc = new MarginContainer(); mc.SetAnchorsPreset(Control.LayoutPreset.FullRect); mc.MouseFilter = Control.MouseFilterEnum.Ignore;
-            foreach (var side in new[] { "margin_left", "margin_right", "margin_top", "margin_bottom" }) mc.AddThemeConstantOverride(side, 10);
-            lc.Btn.AddChild(mc);
-            var hb = new HBoxContainer(); hb.AddThemeConstantOverride("separation", 12); hb.MouseFilter = Control.MouseFilterEnum.Ignore; mc.AddChild(hb);
-            lc.Slot = new CenterContainer(); lc.Slot.CustomMinimumSize = new Vector2(80f, 80f); lc.Slot.MouseFilter = Control.MouseFilterEnum.Ignore; hb.AddChild(lc.Slot);
-            var vb = new VBoxContainer(); vb.Alignment = BoxContainer.AlignmentMode.Center; vb.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill; vb.MouseFilter = Control.MouseFilterEnum.Ignore; hb.AddChild(vb);
-            lc.Name = Lbl(vb, 19, Ink); lc.Name.HorizontalAlignment = HorizontalAlignment.Left; lc.Name.AutowrapMode = TextServer.AutowrapMode.WordSmart; lc.Name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            lc.Name.RemoveThemeColorOverride("font_outline_color");
-            lc.Stat = Lbl(vb, 14, new Color(0.45f, 0.38f, 0.6f)); lc.Stat.HorizontalAlignment = HorizontalAlignment.Left;
-            lc.Stat.RemoveThemeColorOverride("font_outline_color");
+            var lc = GD.Load<PackedScene>(CardScene).Instantiate<LevelCard>();   // Scenes/LevelCard.tscn
+            UiKit.Hook(lc, true);
+            lc.Pressed += () => { if (lv <= Save.Unlocked) g.PlayLevel(lv); };
+            levelGrid.AddChild(lc);
             cards.Add(lc);
         }
         back1 = Btn(pageLevels, new Color(0.9f, 0.9f, 0.95f), 18, 340f, 42f, () => Show(0));
@@ -105,31 +99,22 @@ public partial class MainMenu : CanvasLayer
         shopScroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled;
         shopScroll.CustomMinimumSize = new Vector2(450f, 300f);
         pageShop.AddChild(shopScroll);
+        // a fat, easy to grab scroll bar (the default one is a few pixels wide)
+        var vsb = shopScroll.GetVScrollBar();
+        vsb.CustomMinimumSize = new Vector2(ScrollBarW, 0f);
+        if (!UiKit.ThemeOk) UiFallback.ScrollBarLook(vsb);      // with the theme these styles come from Themes/tidyup.tres
         var shopList = new VBoxContainer(); shopList.AddThemeConstantOverride("separation", 8);
         shopList.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         shopScroll.AddChild(shopList);
         for (int i = 0; i < Shop.Items.Length; i++)
         {
             var it = Shop.Items[i];
-            var r = new ShopRow();
-            r.Btn = new Button();
-            r.Btn.CustomMinimumSize = new Vector2(420f, 84f);
-            UiKit.StyleButton(r.Btn, new Color(1f, 0.96f, 0.88f), Ink, 17, true, 16);
-            r.Btn.Pressed += () => { if (Shop.Buy(it)) { if (g.Audio != null) g.Audio.Ding(); Relabel(); } };
-            shopList.AddChild(r.Btn);
-            var mc = new MarginContainer(); mc.SetAnchorsPreset(Control.LayoutPreset.FullRect); mc.MouseFilter = Control.MouseFilterEnum.Ignore;
-            foreach (var side in new[] { "margin_left", "margin_right", "margin_top", "margin_bottom" }) mc.AddThemeConstantOverride(side, 8);
-            r.Btn.AddChild(mc);
-            var hb = new HBoxContainer(); hb.AddThemeConstantOverride("separation", 10); hb.MouseFilter = Control.MouseFilterEnum.Ignore; mc.AddChild(hb);
-            r.Slot = new CenterContainer(); r.Slot.CustomMinimumSize = new Vector2(64f, 64f); r.Slot.MouseFilter = Control.MouseFilterEnum.Ignore; hb.AddChild(r.Slot);
-            r.Slot.AddChild(UiKit.Icon(it.Id, 60f));
-            var vb = new VBoxContainer(); vb.Alignment = BoxContainer.AlignmentMode.Center; vb.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill; vb.MouseFilter = Control.MouseFilterEnum.Ignore; hb.AddChild(vb);
-            r.Name = Lbl(vb, 17, Ink); r.Name.HorizontalAlignment = HorizontalAlignment.Left; r.Name.RemoveThemeColorOverride("font_outline_color");
-            r.Desc = Lbl(vb, 13, new Color(0.4f, 0.33f, 0.55f)); r.Desc.HorizontalAlignment = HorizontalAlignment.Left;
-            r.Desc.AutowrapMode = TextServer.AutowrapMode.WordSmart; r.Desc.CustomMinimumSize = new Vector2(220f, 0f); r.Desc.RemoveThemeColorOverride("font_outline_color");
-            var pb = new HBoxContainer(); pb.AddThemeConstantOverride("separation", 4); pb.Alignment = BoxContainer.AlignmentMode.End; pb.CustomMinimumSize = new Vector2(84f, 0f); pb.MouseFilter = Control.MouseFilterEnum.Ignore; hb.AddChild(pb);
-            r.Coin = UiKit.Icon("coin", 22f); pb.AddChild(r.Coin);
-            r.Price = Lbl(pb, 16, Ink); r.Price.RemoveThemeColorOverride("font_outline_color");
+            var r = GD.Load<PackedScene>(RowScene).Instantiate<ShopRow>();      // Scenes/ShopRow.tscn
+            UiKit.Hook(r, true);
+            r.Pressed += () => { if (suppressBuy) return; if (Shop.Buy(it)) { if (g.Audio != null) g.Audio.Ding(); Relabel(); } };
+            shopList.AddChild(r);
+            r.IconSlot.AddChild(UiKit.Icon(it.Id, 60f));
+            r.CoinSlot.AddChild(UiKit.Icon("coin", 22f));
             rows.Add(r);
         }
         back3 = Btn(pageShop, new Color(0.9f, 0.9f, 0.95f), 18, 420f, 42f, () => { if (shopOnly) Close(); else Show(0); });
@@ -143,7 +128,10 @@ public partial class MainMenu : CanvasLayer
         // ---- settings
         settingsT = Lbl(pageSettings, 30, UiKit.Gold); settingsT.AddThemeConstantOverride("outline_size", 10);
         langBtn = Btn(pageSettings, Colors.White, 18, 340f, 46f, () => Loc.Toggle());
-        soundBtn = Btn(pageSettings, Colors.White, 18, 340f, 46f, () => { if (g.Audio != null) g.Audio.ToggleMute(); Relabel(); });
+        musicBtn = Btn(pageSettings, Colors.White, 18, 340f, 46f, () => { if (g.Audio != null) g.Audio.ToggleMusic(); Relabel(); });
+        sliders.Add(UiKit.Slider(pageSettings, 340f, g.Audio != null ? g.Audio.MusicVol : 1f, v => { if (g.Audio != null) g.Audio.SetMusicVol(v); }, () => { if (g.Audio != null) g.Audio.StoreVolumes(); }));
+        sfxBtn = Btn(pageSettings, Colors.White, 18, 340f, 46f, () => { if (g.Audio != null) g.Audio.ToggleSfx(); Relabel(); });
+        sliders.Add(UiKit.Slider(pageSettings, 340f, g.Audio != null ? g.Audio.SfxVol : 1f, v => { if (g.Audio != null) g.Audio.SetSfxVol(v); }, () => { if (g.Audio != null) { g.Audio.StoreVolumes(); g.Audio.Click(); } }));
         miniBtn = Btn(pageSettings, Colors.White, 18, 340f, 46f, () => { g.ShowMinimap = !g.ShowMinimap; Save.Minimap = g.ShowMinimap; Save.Store(); Relabel(); });
         back2 = Btn(pageSettings, new Color(0.9f, 0.9f, 0.95f), 18, 340f, 42f, () => Show(0));
 
@@ -158,6 +146,32 @@ public partial class MainMenu : CanvasLayer
         Show(shopOnly ? 3 : 0);
         Relabel();
         if (g.Ui != null) g.Ui.Visible = false;
+    }
+
+    // drag anywhere on the shop list to scroll it (the rows are buttons, which swallow the drag otherwise).
+    // A drag never counts as a tap on an item, so nothing gets bought by accident.
+    public override void _Input(InputEvent e)
+    {
+        if (page != 3 || shopScroll == null || !shopScroll.IsVisibleInTree()) { dragId = -1; return; }
+        if (e is InputEventScreenTouch t)
+        {
+            if (t.Pressed)
+            {
+                suppressBuy = false; dragDist = 0f;
+                Rect2 r = shopScroll.GetGlobalRect();
+                dragId = (r.HasPoint(t.Position) && t.Position.X < r.End.X - ScrollBarW - 4f) ? t.Index : -1;
+            }
+            else if (t.Index == dragId) dragId = -1;
+        }
+        else if (e is InputEventScreenDrag d && d.Index == dragId)
+        {
+            dragDist += Mathf.Abs(d.Relative.Y);
+            if (dragDist > 10f)
+            {
+                suppressBuy = true;
+                shopScroll.ScrollVertical -= Mathf.RoundToInt(d.Relative.Y);
+            }
+        }
     }
 
     public override void _ExitTree()
@@ -186,11 +200,15 @@ public partial class MainMenu : CanvasLayer
         int cols = v.X >= 760f ? 2 : 1;
         levelGrid.Columns = cols;
         float cardW = Mathf.Clamp((v.X - 120f) / cols - 12f, 230f, 380f);
-        foreach (var lc in cards) lc.Btn.CustomMinimumSize = new Vector2(cardW, compact ? 84f : 100f);
+        foreach (var lc in cards) lc.CustomMinimumSize = new Vector2(cardW, compact ? 84f : 100f);
 
         float rowW = Mathf.Min(450f, v.X - 100f);
-        foreach (var r in rows) { r.Btn.CustomMinimumSize = new Vector2(rowW, 84f); r.Desc.CustomMinimumSize = new Vector2(Mathf.Max(100f, rowW - 64f - 84f - 60f), 0f); }
+        foreach (var r in rows) { r.CustomMinimumSize = new Vector2(rowW, 84f); r.DescLabel.CustomMinimumSize = new Vector2(Mathf.Max(100f, rowW - 64f - 84f - 60f), 0f); }
         shopScroll.CustomMinimumSize = new Vector2(rowW + 16f, Mathf.Clamp(v.Y - 200f, 130f, 430f));
+        float sw = Mathf.Min(340f, v.X - 100f);
+        foreach (var sl in sliders) sl.CustomMinimumSize = new Vector2(sw, 32f);
+        levelsT.Visible = !compact; settingsT.Visible = !compact;
+        settingsScroll.CustomMinimumSize = new Vector2(sw + 8f, Mathf.Min(pageSettings.GetCombinedMinimumSize().Y, v.Y - 110f));
         float tw = Mathf.Min(560f, v.X - 110f);
         foreach (var l in new[] { howP1, howP2, howCtl }) l.CustomMinimumSize = new Vector2(tw, 0f);
     }
@@ -198,7 +216,7 @@ public partial class MainMenu : CanvasLayer
     void Show(int p)
     {
         page = p;
-        var pages = new Control[] { pageMain, pageLevels, pageSettings, pageShop, pageHow };
+        var pages = new Control[] { pageMain, pageLevels, settingsScroll, pageShop, pageHow };
         for (int i = 0; i < pages.Length; i++) pages[i].Visible = i == p;
         titleL.Visible = p == 0; gapC.Visible = p == 0;
         Fit();
@@ -210,9 +228,9 @@ public partial class MainMenu : CanvasLayer
         if (g.IsTouch) return;
         Button first = null;
         if (p == 0) first = playBtn;
-        else if (p == 1) first = cards[Mathf.Clamp(Save.Unlocked, 1, cards.Count) - 1].Btn;
+        else if (p == 1) first = cards[Mathf.Clamp(Save.Unlocked, 1, cards.Count) - 1];
         else if (p == 2) first = langBtn;
-        else if (p == 3) { first = back3; foreach (var r in rows) if (!r.Btn.Disabled) { first = r.Btn; break; } }
+        else if (p == 3) { first = back3; foreach (var r in rows) if (!r.Disabled) { first = r; break; } }
         else first = back4;
         if (first != null) first.CallDeferred(Control.MethodName.GrabFocus);
     }
@@ -234,13 +252,13 @@ public partial class MainMenu : CanvasLayer
         {
             var it = Shop.Items[i]; var r = rows[i];
             bool owned = Shop.Has(it.Id), avail = Shop.Available(it), afford = Save.Coins >= it.Price;
-            r.Name.Text = Loc.T("item_" + it.Id);
-            r.Desc.Text = Loc.T("item_" + it.Id + "_d");
-            r.Price.Text = owned ? Loc.T("shop_owned") : (avail ? it.Price.ToString() : Loc.T("shop_locked", ("n", it.Unlock.ToString())));
-            r.Price.AddThemeColorOverride("font_color", owned ? new Color(0.2f, 0.55f, 0.3f) : (avail && !afford ? new Color(0.75f, 0.25f, 0.3f) : Ink));
-            r.Coin.Visible = !owned && avail;
-            r.Btn.Disabled = !Shop.CanBuy(it);
-            UiKit.ApplyStyles(r.Btn, owned ? new Color(0.82f, 0.95f, 0.84f) : (avail ? new Color(1f, 0.96f, 0.88f) : new Color(0.84f, 0.82f, 0.9f)), 16);
+            r.NameLabel.Text = Loc.T("item_" + it.Id);
+            r.DescLabel.Text = Loc.T("item_" + it.Id + "_d");
+            r.PriceLabel.Text = owned ? Loc.T("shop_owned") : (avail ? it.Price.ToString() : Loc.T("shop_locked", ("n", it.Unlock.ToString())));
+            r.PriceLabel.AddThemeColorOverride("font_color", owned ? new Color(0.2f, 0.55f, 0.3f) : (avail && !afford ? new Color(0.75f, 0.25f, 0.3f) : Ink));
+            r.CoinSlot.Visible = !owned && avail;
+            r.Disabled = !Shop.CanBuy(it);
+            UiKit.Recolor(r, owned ? "ShopOwned" : (avail ? "ButtonCream" : "ShopLocked"), owned ? new Color(0.82f, 0.95f, 0.84f) : (avail ? new Color(1f, 0.96f, 0.88f) : new Color(0.84f, 0.82f, 0.9f)), 16);
         }
         quitBtn.Text = Loc.T("menu_quit");
         back1.Text = Loc.T("menu_back"); back2.Text = Loc.T("menu_back");
@@ -248,16 +266,16 @@ public partial class MainMenu : CanvasLayer
         {
             var lc = cards[i]; int n = i + 1;
             bool open = n <= Save.Unlocked, cur = n == Save.Unlocked;
-            foreach (Node ch in lc.Slot.GetChildren()) { lc.Slot.RemoveChild(ch); ch.QueueFree(); }
-            lc.Slot.AddChild(UiKit.Icon(open ? "lvl" + n : "lock", 76f));
-            lc.Name.Text = n + " · " + Loc.T("lvl_name" + n);
-            lc.Stat.Text = !open ? Loc.T("lvl_locked") : (cur ? Loc.T("lvl_ready") : Loc.T("lvl_done"));
-            lc.Btn.Disabled = !open;
-            UiKit.ApplyStyles(lc.Btn, !open ? new Color(0.78f, 0.76f, 0.86f) : (cur ? new Color(1f, 0.9f, 0.55f) : new Color(1f, 0.96f, 0.88f)), 18);
+            foreach (Node ch in lc.IconSlot.GetChildren()) { lc.IconSlot.RemoveChild(ch); ch.QueueFree(); }
+            lc.IconSlot.AddChild(UiKit.Icon(open ? "lvl" + n : "lock", 76f));
+            lc.NameLabel.Text = n + " · " + Loc.T("lvl_name" + n);
+            lc.StatLabel.Text = !open ? Loc.T("lvl_locked") : (cur ? Loc.T("lvl_ready") : Loc.T("lvl_done"));
+            lc.Disabled = !open;
+            UiKit.Recolor(lc, !open ? "CardLocked" : (cur ? "CardCurrent" : "ButtonCream"), !open ? new Color(0.78f, 0.76f, 0.86f) : (cur ? new Color(1f, 0.9f, 0.55f) : new Color(1f, 0.96f, 0.88f)), 18);
         }
         langBtn.Text = Loc.T("langBtn");
-        bool muted = g.Audio != null && g.Audio.Muted;
-        soundBtn.Text = Loc.T(muted ? "snd_off" : "snd_on").Replace(" (M)", "");
+        musicBtn.Text = Loc.T(g.Audio != null && g.Audio.MusicMuted ? "music_off" : "music_on");
+        sfxBtn.Text = Loc.T(g.Audio != null && g.Audio.SfxMuted ? "sfx_off" : "sfx_on");
         miniBtn.Text = Loc.T(g.ShowMinimap ? "mm_on" : "mm_off");
     }
 
