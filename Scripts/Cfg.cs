@@ -35,6 +35,7 @@ public static class Cfg
     }
 
     public static LevelDef Lvl;
+    public static bool IntroShown;             // the opening cutscene plays once per run of the game
     public static bool AutoStart;              // set before reloading the scene so the next level starts straight away
 
     public static int RegTotal { get { return NormalTypes * Lvl.PerColor + 1 + Lvl.Puddles; } }   // poops + radioactive + puddles = the first 90%

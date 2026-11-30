@@ -55,6 +55,8 @@ public partial class Main : Node3D
 	float emptyMsgCd, fillSnd;
 
 	Camera3D cam;
+	public Camera3D Cam { get { return cam; } }
+	bool preDone;                       // the before-the-level cutscene has been played for this load of the level
 	float fvx, fvz, slipT, slipImm, slowT, bumpCd, shake, swingT, coolT, bob, mopT, scrubSnd, peek = 1f, actionBuf, msgT;
 	Vector2 mv;
 	int runId;
@@ -113,8 +115,11 @@ public partial class Main : Node3D
 		ShowMinimap = Save.Minimap;
 		Reset(GameMode.Title);
 		if (Cfg.AutoStart) { Cfg.AutoStart = false; StartPressed(); }   // coming from "Next level" / level select
-		else { Menu = new MainMenu(); AddChild(Menu); Menu.Init(this); }
+		else if (!Cfg.IntroShown) { Cfg.IntroShown = true; Cutscene.Play(this, "intro", ShowMenu); }
+		else ShowMenu();
 	}
+
+	void ShowMenu() { Menu = new MainMenu(); AddChild(Menu); Menu.Init(this); }
 
 	// the scene is reloaded between levels: drop the handlers on things that outlive this node
 	public override void _ExitTree()
@@ -303,8 +308,14 @@ public partial class Main : Node3D
 	// first start or resume
 	public void StartPressed()
 	{
-		if (bossFailT > 0f) return;
+		if (bossFailT > 0f || Cutscene.Active) return;
 		if (ShopMenu != null && IsInstanceValid(ShopMenu)) return;
+		if (Mode == GameMode.Title && !preDone)       // the short scene before the level, then this runs again
+		{
+			preDone = true;
+			Cutscene.Play(this, "pre" + Cfg.Lvl.No, () => StartPressed());
+			return;
+		}
 		if (Mode == GameMode.Title) { Reset(GameMode.Playing); }
 		else if (Mode == GameMode.Paused) { Mode = GameMode.Playing; Audio.SetMode(Phase == 2 ? "panic" : "calm"); }
 		else return;
@@ -482,6 +493,7 @@ public partial class Main : Node3D
 			}
 			return;
 		}
+		if (Cutscene.Active) return;      // the cutscene handles its own keys
 		if (e is InputEventKey k && k.Pressed && !k.Echo)
 		{
 			switch (k.Keycode)
@@ -1308,7 +1320,12 @@ public partial class Main : Node3D
         Input.MouseMode = Input.MouseModeEnum.Visible;
         if (Touch != null) Touch.Reset();
         int token = runId;
-        GetTree().CreateTimer(0.7).Timeout += () => { if (token == runId && Mode == GameMode.Won) Ui.ShowVictory(); };
+        string scene = Cfg.Lvl.No >= Cfg.MaxLevel ? "ending" : "post" + Cfg.Lvl.No;
+        GetTree().CreateTimer(0.7).Timeout += () =>
+        {
+            if (token != runId || Mode != GameMode.Won) return;
+            Cutscene.Play(this, scene, () => { if (token == runId && Mode == GameMode.Won) Ui.ShowVictory(); });
+        };
     }
 
     // ------------------------------------------------------------ text for the HUD

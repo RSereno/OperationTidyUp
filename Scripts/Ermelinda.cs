@@ -68,6 +68,10 @@ public partial class Ermelinda : Node3D
         Relabel();
     }
 
+    // used by the cutscenes
+    public void SetArm(float x) { if (armPivot != null) armPivot.Rotation = new Vector3(x, 0f, 0f); }
+    public void ShowBang(bool on) { if (bang != null) { bang.Text = "!"; bang.Visible = on; } }
+
     public void Relabel() { if (nameL != null) nameL.Text = Loc.T("ermelinda"); }
 
     public void ResetState()

@@ -116,3 +116,12 @@ The shop list scrolls by dragging anywhere on it (a drag never buys an item), an
 
 ## Scripts/Fallback
 The code-built fallbacks live in `Scripts/Fallback/`: `UiFallback.cs` (the button, panel, slider and scroll bar looks used when `Themes/tidyup.tres` does not load) and `IconView.cs` (the drawn icons used when there is no PNG in `art/ui/`). `UiKit.cs` keeps only the theme logic.
+
+## Cutscenes
+Short 3D scenes played inside the real level, driven by `Scripts/Cutscene.cs` (own camera, letterbox bars, typewriter captions, Skip button; a click / tap / Space shows the next shot, Esc or Skip ends it).
+- **Intro:** once per run of the game, before the main menu (Sr. Custódio gets the phone call).
+- **Before each level:** `pre1`..`pre4` (two shots). It plays when you press Play / Continue / Next level, not on Restart.
+- **After each level:** `post1`..`post3` (two shots) before the victory panel. After level 4 the **ending** plays instead (Dona Ermelinda's inspection and Buba's last surprise).
+- Captions are `cut_*` keys in `Loc.cs` (EN + PT-PT). Shots are listed in `BuildShots()`; each is a camera start / end, a look-at start / end, a duration, a caption and an optional action.
+- The scenes use a built-in Sr. Custódio model (boxes and spheres), the real Buba and a second Dona Ermelinda. Actors stand on an open spot found near the player start (`PickStage()`).
+- If anything throws, the cutscene is skipped and the game carries on (the error is printed in the Output panel).
