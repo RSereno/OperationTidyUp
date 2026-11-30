@@ -1,0 +1,128 @@
+using Godot;
+
+// Fallback picture: a small icon drawn from shapes (level scenes and shop items). UiKit.Icon uses it when there is no PNG
+// in res://art/ui/ for the key.
+// A small picture drawn from shapes (level scenes and shop items).
+public partial class IconView : Control
+{
+    public string Key = "";
+    float s;
+    Vector2 o;
+
+    Vector2 V(float x, float y) { return o + new Vector2(x * s, y * s); }
+    void R(float x, float y, float w, float h, Color c) { DrawRect(new Rect2(V(x, y), new Vector2(w * s, h * s)), c); }
+    void C(float x, float y, float r, Color c) { DrawCircle(V(x, y), r * s, c); }
+    void L(float x1, float y1, float x2, float y2, float w, Color c) { DrawLine(V(x1, y1), V(x2, y2), c, w * s, true); }
+    void Arc(float x, float y, float r, float a0, float a1, float w, Color c) { DrawArc(V(x, y), r * s, a0, a1, 24, c, w * s, true); }
+    void Poly(Color c, params float[] xy)
+    {
+        var pts = new Vector2[xy.Length / 2];
+        for (int i = 0; i < pts.Length; i++) pts[i] = V(xy[i * 2], xy[i * 2 + 1]);
+        DrawColoredPolygon(pts, c);
+    }
+    static Color H(string hex) { return Color.FromHtml(hex); }
+
+    static Color BgFor(string k)
+    {
+        switch (k)
+        {
+            case "lvl1": return H("#f4c98a");
+            case "lvl2": return H("#bfe6a0");
+            case "lvl3": return H("#bfe0f5");
+            case "lvl4": return H("#f2c3d6");
+            case "shovel2": case "shovel3": return H("#ffe9a8");
+            case "bucket": case "hose": case "mop2": return H("#cfeaff");
+            case "slippers": return H("#ffe0ec");
+            case "spray": return H("#d9f5e6");
+            case "tongs": return H("#e7e0ff");
+            case "treat": return H("#ffe9c8");
+            default: return new Color(0f, 0f, 0f, 0f);
+        }
+    }
+
+    public override void _Draw()
+    {
+        s = Mathf.Min(Size.X, Size.Y);
+        o = new Vector2((Size.X - s) / 2f, (Size.Y - s) / 2f);
+        Color bg = BgFor(Key);
+        if (bg.A > 0f)
+        {
+            var sb = new StyleBoxFlat(); sb.BgColor = bg; sb.SetCornerRadiusAll((int)(s * 0.2f));
+            DrawStyleBox(sb, new Rect2(o, new Vector2(s, s)));
+        }
+        Color brown = H("#8a5a35"), steel = H("#9aa7b5"), dark = H("#7d8996"), white = Colors.White;
+        switch (Key)
+        {
+            case "lvl1":   // sofa
+                R(0.2f, 0.33f, 0.6f, 0.27f, H("#b94a43"));
+                R(0.14f, 0.55f, 0.72f, 0.2f, H("#d9695e"));
+                R(0.08f, 0.42f, 0.14f, 0.33f, H("#c0584e"));
+                R(0.78f, 0.42f, 0.14f, 0.33f, H("#c0584e"));
+                R(0.16f, 0.75f, 0.06f, 0.07f, brown); R(0.78f, 0.75f, 0.06f, 0.07f, brown);
+                break;
+            case "lvl2":   // tree in the garden
+                R(0.45f, 0.52f, 0.1f, 0.33f, brown);
+                C(0.5f, 0.36f, 0.2f, H("#3f9b4a")); C(0.35f, 0.5f, 0.14f, H("#4aa955")); C(0.65f, 0.5f, 0.14f, H("#4aa955"));
+                R(0.1f, 0.84f, 0.8f, 0.07f, H("#6ec06a"));
+                break;
+            case "lvl3":   // cooking pot with steam
+                R(0.25f, 0.46f, 0.5f, 0.32f, steel); R(0.2f, 0.42f, 0.6f, 0.07f, dark); R(0.45f, 0.35f, 0.1f, 0.07f, dark);
+                R(0.14f, 0.52f, 0.1f, 0.06f, dark); R(0.76f, 0.52f, 0.1f, 0.06f, dark);
+                L(0.4f, 0.3f, 0.43f, 0.16f, 0.03f, white); L(0.58f, 0.3f, 0.55f, 0.16f, 0.03f, white);
+                break;
+            case "lvl4":   // white glove (the inspection)
+                R(0.3f, 0.45f, 0.4f, 0.3f, white);
+                for (int i = 0; i < 4; i++) R(0.3f + i * 0.105f, 0.24f, 0.09f, 0.24f, white);
+                Poly(white, 0.3f, 0.6f, 0.15f, 0.5f, 0.12f, 0.58f, 0.3f, 0.72f);
+                R(0.28f, 0.75f, 0.44f, 0.1f, H("#6a5aa0"));
+                break;
+            case "shovel2": case "shovel3":
+                L(0.36f, 0.14f, 0.52f, 0.66f, 0.07f, brown);
+                R(0.28f, 0.1f, 0.2f, 0.05f, brown);
+                Poly(steel, 0.42f, 0.62f, 0.66f, 0.6f, 0.72f, 0.84f, 0.5f, 0.9f);
+                DrawString(ThemeDB.FallbackFont, V(0.62f, 0.4f), Key == "shovel2" ? "x2" : "x3", HorizontalAlignment.Left, -1f, Mathf.Max(8, (int)(s * 0.28f)), H("#7a4cc2"));
+                break;
+            case "bucket":
+                Poly(H("#5aa0d8"), 0.28f, 0.4f, 0.72f, 0.4f, 0.66f, 0.84f, 0.34f, 0.84f);
+                R(0.26f, 0.35f, 0.48f, 0.07f, H("#3f7fb5"));
+                L(0.3f, 0.38f, 0.5f, 0.18f, 0.03f, dark); L(0.5f, 0.18f, 0.7f, 0.38f, 0.03f, dark);
+                break;
+            case "slippers":
+                C(0.3f, 0.62f, 0.17f, H("#ff8fb1")); C(0.68f, 0.62f, 0.17f, H("#ff8fb1"));
+                C(0.3f, 0.56f, 0.09f, H("#fff0e0")); C(0.68f, 0.56f, 0.09f, H("#fff0e0"));
+                break;
+            case "spray":
+                R(0.38f, 0.46f, 0.24f, 0.4f, H("#5fc9a0")); R(0.44f, 0.33f, 0.12f, 0.14f, H("#3b8f6e")); R(0.38f, 0.26f, 0.28f, 0.08f, H("#3b8f6e"));
+                R(0.66f, 0.27f, 0.1f, 0.05f, dark);
+                C(0.84f, 0.22f, 0.03f, white); C(0.9f, 0.3f, 0.025f, white); C(0.84f, 0.34f, 0.02f, white);
+                break;
+            case "tongs":
+                L(0.3f, 0.18f, 0.6f, 0.78f, 0.07f, H("#8f9aa8")); L(0.7f, 0.18f, 0.4f, 0.78f, 0.07f, H("#8f9aa8"));
+                C(0.5f, 0.86f, 0.07f, H("#c8ff2e"));
+                break;
+            case "mop2":
+                L(0.58f, 0.12f, 0.46f, 0.62f, 0.05f, brown);
+                R(0.28f, 0.62f, 0.4f, 0.1f, dark);
+                for (int i = 0; i < 5; i++) R(0.3f + i * 0.075f, 0.72f, 0.05f, 0.16f, H("#f2f6ff"));
+                break;
+            case "hose":
+                Arc(0.4f, 0.55f, 0.2f, 0f, Mathf.Tau, 0.07f, H("#e07a3a")); Arc(0.4f, 0.55f, 0.11f, 0f, Mathf.Tau, 0.05f, H("#e07a3a"));
+                R(0.6f, 0.5f, 0.2f, 0.1f, dark);
+                C(0.88f, 0.46f, 0.03f, white); C(0.9f, 0.54f, 0.03f, white); C(0.87f, 0.62f, 0.03f, white);
+                break;
+            case "treat":  // dog bone
+                R(0.26f, 0.45f, 0.48f, 0.1f, H("#f3d9a4"));
+                C(0.26f, 0.43f, 0.07f, H("#f3d9a4")); C(0.26f, 0.57f, 0.07f, H("#f3d9a4"));
+                C(0.74f, 0.43f, 0.07f, H("#f3d9a4")); C(0.74f, 0.57f, 0.07f, H("#f3d9a4"));
+                break;
+            case "coin":
+                C(0.5f, 0.5f, 0.42f, H("#e0a21a")); C(0.5f, 0.5f, 0.34f, H("#ffd23f"));
+                Arc(0.5f, 0.5f, 0.22f, 0f, Mathf.Tau, 0.05f, H("#e0a21a"));
+                break;
+            case "lock":
+                Arc(0.5f, 0.45f, 0.17f, Mathf.Pi, Mathf.Tau, 0.07f, dark);
+                R(0.28f, 0.45f, 0.44f, 0.38f, H("#a5a1b8")); C(0.5f, 0.62f, 0.05f, H("#5b5775"));
+                break;
+        }
+    }
+}

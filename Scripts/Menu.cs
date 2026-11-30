@@ -102,14 +102,7 @@ public partial class MainMenu : CanvasLayer
         // a fat, easy to grab scroll bar (the default one is a few pixels wide)
         var vsb = shopScroll.GetVScrollBar();
         vsb.CustomMinimumSize = new Vector2(ScrollBarW, 0f);
-        if (!UiKit.ThemeOk)      // with the theme these styles come from Themes/tidyup.tres
-        {
-            var grab = new StyleBoxFlat(); grab.BgColor = new Color(1f, 0.84f, 0.42f, 0.95f); grab.SetCornerRadiusAll(10);
-            var grabHi = new StyleBoxFlat(); grabHi.BgColor = new Color(1f, 0.92f, 0.62f); grabHi.SetCornerRadiusAll(10);
-            var track = new StyleBoxFlat(); track.BgColor = new Color(1f, 1f, 1f, 0.12f); track.SetCornerRadiusAll(10);
-            vsb.AddThemeStyleboxOverride("grabber", grab); vsb.AddThemeStyleboxOverride("grabber_highlight", grabHi);
-            vsb.AddThemeStyleboxOverride("grabber_pressed", grabHi); vsb.AddThemeStyleboxOverride("scroll", track);
-        }
+        if (!UiKit.ThemeOk) UiFallback.ScrollBarLook(vsb);      // with the theme these styles come from Themes/tidyup.tres
         var shopList = new VBoxContainer(); shopList.AddThemeConstantOverride("separation", 8);
         shopList.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         shopScroll.AddChild(shopList);

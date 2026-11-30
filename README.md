@@ -113,3 +113,6 @@ The shop list scrolls by dragging anywhere on it (a drag never buys an item), an
 - `UiKit.cs` picks those variations automatically. If the theme file is missing or fails to load, it falls back to the same look built in code, so the game still works.
 - `Scenes/LevelCard.tscn` and `Scenes/ShopRow.tscn` are the level select card and the shop item row. Open them in the editor to move things around or change fonts; `LevelCard.cs` and `ShopRow.cs` only expose the nodes (`%IconSlot`, `%NameLabel`, ...) that `Menu.cs` fills in. Keep those unique names if you rename or rearrange nodes.
 - Still built in code (next slices): the page layout of the main menu, the pause menu and the victory screen.
+
+## Scripts/Fallback
+The code-built fallbacks live in `Scripts/Fallback/`: `UiFallback.cs` (the button, panel, slider and scroll bar looks used when `Themes/tidyup.tres` does not load) and `IconView.cs` (the drawn icons used when there is no PNG in `art/ui/`). `UiKit.cs` keeps only the theme logic.
