@@ -208,8 +208,10 @@ public partial class Hud : CanvasLayer
         langBtn.Pressed += () => Loc.Toggle();
         musicBtn = MakeButton(pauseSet, 16, Colors.White, Ink, new Vector2(260f, 44f));
         musicBtn.Pressed += () => { if (g.Audio != null) g.Audio.ToggleMusic(); };
+        UiKit.Slider(pauseSet, 260f, g.Audio != null ? g.Audio.MusicVol : 1f, v => { if (g.Audio != null) g.Audio.SetMusicVol(v); }, () => { if (g.Audio != null) g.Audio.StoreVolumes(); });
         sfxBtn = MakeButton(pauseSet, 16, Colors.White, Ink, new Vector2(260f, 44f));
         sfxBtn.Pressed += () => { if (g.Audio != null) g.Audio.ToggleSfx(); };
+        UiKit.Slider(pauseSet, 260f, g.Audio != null ? g.Audio.SfxVol : 1f, v => { if (g.Audio != null) g.Audio.SetSfxVol(v); }, () => { if (g.Audio != null) { g.Audio.StoreVolumes(); g.Audio.Click(); } });
         backSet = MakeButton(pauseSet, 18, new Color(0.9f, 0.9f, 0.95f), Ink, new Vector2(260f, 44f));
         backSet.Pressed += () => ShowPausePage(0);
         ShowPausePage(0);

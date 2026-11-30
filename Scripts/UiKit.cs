@@ -73,6 +73,25 @@ public static class UiKit
         if (on && sound && Sound != null) Sound.Tick();
     }
 
+    // a gold volume slider (0..1). onChange runs while dragging, onDone when the finger / mouse is released.
+    public static HSlider Slider(Node parent, float width, float value, System.Action<float> onChange, System.Action onDone)
+    {
+        var s = new HSlider();
+        s.MinValue = 0.0; s.MaxValue = 1.0; s.Step = 0.05; s.Value = value;
+        s.CustomMinimumSize = new Vector2(width, 32f);
+        var track = new StyleBoxFlat(); track.BgColor = new Color(1f, 1f, 1f, 0.25f); track.SetCornerRadiusAll(6);
+        track.ContentMarginTop = 5f; track.ContentMarginBottom = 5f;
+        var fill = new StyleBoxFlat(); fill.BgColor = Gold; fill.SetCornerRadiusAll(6);
+        fill.ContentMarginTop = 5f; fill.ContentMarginBottom = 5f;
+        s.AddThemeStyleboxOverride("slider", track);
+        s.AddThemeStyleboxOverride("grabber_area", fill);
+        s.AddThemeStyleboxOverride("grabber_area_highlight", fill);
+        s.ValueChanged += v => { if (onChange != null) onChange((float)v); };
+        s.DragEnded += changed => { if (onDone != null) onDone(); };
+        parent.AddChild(s);
+        return s;
+    }
+
     // a picture for an icon key: your PNG if it exists, otherwise the drawn version
     public static Control Icon(string key, float size)
     {

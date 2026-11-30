@@ -101,3 +101,9 @@ Play opens the level select. Continue starts the latest unlocked level (what Pla
 
 ## Shop scrolling on phones
 The shop list scrolls by dragging anywhere on it (a drag never buys an item), and its scroll bar is now 28 px wide with a gold handle.
+
+## Audio buses and volume sliders
+- `default_bus_layout.tres` defines two buses under Master: **Music** and **SFX**. `Sfx.cs` routes every sound to one of them and creates the buses itself if that file is ever missing. Open the Audio tab in the editor to see and tweak them (effects like reverb can be added there).
+- Mute and volume now live on the buses. The Settings pages (main menu and pause menu) have a volume slider under each of the Music and Sound effects buttons; volumes are saved in `save.cfg`.
+- The phone speaker button and the M key still toggle everything at once.
+- The main menu Settings page scrolls on short screens.

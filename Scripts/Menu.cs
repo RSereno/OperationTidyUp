@@ -26,7 +26,8 @@ public partial class MainMenu : CanvasLayer
     static readonly Color Ink = UiKit.Ink;
     const float ScrollBarW = 28f;
 
-    ScrollContainer shopScroll;
+    ScrollContainer shopScroll, settingsScroll;
+    readonly List<HSlider> sliders = new List<HSlider>();
     Control gapC;
     bool shopOnly;
     int page;
@@ -58,7 +59,10 @@ public partial class MainMenu : CanvasLayer
         panel.AddThemeStyleboxOverride("panel", UiKit.PanelStyle());
         col.AddChild(panel);
 
-        pageMain = Page(panel); pageLevels = Page(panel); pageSettings = Page(panel); pageShop = Page(panel); pageHow = Page(panel);
+        pageMain = Page(panel); pageLevels = Page(panel); pageShop = Page(panel); pageHow = Page(panel);
+        // settings can be taller than a short phone screen, so it lives in a scroll container
+        settingsScroll = new ScrollContainer(); settingsScroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled; panel.AddChild(settingsScroll);
+        pageSettings = Page(settingsScroll); pageSettings.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
 
         // ---- main page
         playBtn = Btn(pageMain, new Color(1f, 0.84f, 0.42f), 26, 300f, 60f, () => Show(1));                    // Play -> level select
@@ -154,7 +158,9 @@ public partial class MainMenu : CanvasLayer
         settingsT = Lbl(pageSettings, 30, UiKit.Gold); settingsT.AddThemeConstantOverride("outline_size", 10);
         langBtn = Btn(pageSettings, Colors.White, 18, 340f, 46f, () => Loc.Toggle());
         musicBtn = Btn(pageSettings, Colors.White, 18, 340f, 46f, () => { if (g.Audio != null) g.Audio.ToggleMusic(); Relabel(); });
+        sliders.Add(UiKit.Slider(pageSettings, 340f, g.Audio != null ? g.Audio.MusicVol : 1f, v => { if (g.Audio != null) g.Audio.SetMusicVol(v); }, () => { if (g.Audio != null) g.Audio.StoreVolumes(); }));
         sfxBtn = Btn(pageSettings, Colors.White, 18, 340f, 46f, () => { if (g.Audio != null) g.Audio.ToggleSfx(); Relabel(); });
+        sliders.Add(UiKit.Slider(pageSettings, 340f, g.Audio != null ? g.Audio.SfxVol : 1f, v => { if (g.Audio != null) g.Audio.SetSfxVol(v); }, () => { if (g.Audio != null) { g.Audio.StoreVolumes(); g.Audio.Click(); } }));
         miniBtn = Btn(pageSettings, Colors.White, 18, 340f, 46f, () => { g.ShowMinimap = !g.ShowMinimap; Save.Minimap = g.ShowMinimap; Save.Store(); Relabel(); });
         back2 = Btn(pageSettings, new Color(0.9f, 0.9f, 0.95f), 18, 340f, 42f, () => Show(0));
 
@@ -228,6 +234,10 @@ public partial class MainMenu : CanvasLayer
         float rowW = Mathf.Min(450f, v.X - 100f);
         foreach (var r in rows) { r.Btn.CustomMinimumSize = new Vector2(rowW, 84f); r.Desc.CustomMinimumSize = new Vector2(Mathf.Max(100f, rowW - 64f - 84f - 60f), 0f); }
         shopScroll.CustomMinimumSize = new Vector2(rowW + 16f, Mathf.Clamp(v.Y - 200f, 130f, 430f));
+        float sw = Mathf.Min(340f, v.X - 100f);
+        foreach (var sl in sliders) sl.CustomMinimumSize = new Vector2(sw, 32f);
+        levelsT.Visible = !compact; settingsT.Visible = !compact;
+        settingsScroll.CustomMinimumSize = new Vector2(sw + 8f, Mathf.Min(pageSettings.GetCombinedMinimumSize().Y, v.Y - 110f));
         float tw = Mathf.Min(560f, v.X - 110f);
         foreach (var l in new[] { howP1, howP2, howCtl }) l.CustomMinimumSize = new Vector2(tw, 0f);
     }
@@ -235,7 +245,7 @@ public partial class MainMenu : CanvasLayer
     void Show(int p)
     {
         page = p;
-        var pages = new Control[] { pageMain, pageLevels, pageSettings, pageShop, pageHow };
+        var pages = new Control[] { pageMain, pageLevels, settingsScroll, pageShop, pageHow };
         for (int i = 0; i < pages.Length; i++) pages[i].Visible = i == p;
         titleL.Visible = p == 0; gapC.Visible = p == 0;
         Fit();
