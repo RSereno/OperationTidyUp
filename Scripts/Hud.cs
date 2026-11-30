@@ -170,7 +170,7 @@ public partial class Hud : CanvasLayer
         overlay.AddChild(margin);
         var scroll = new ScrollContainer(); scroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled; margin.AddChild(scroll);
         var center = new CenterContainer(); center.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill; center.SizeFlagsVertical = Control.SizeFlags.ExpandFill; scroll.AddChild(center);
-        var pausePanel = new PanelContainer(); pausePanel.AddThemeStyleboxOverride("panel", UiKit.PanelStyle()); center.AddChild(pausePanel);
+        var pausePanel = new PanelContainer(); UiKit.StylePanel(pausePanel); center.AddChild(pausePanel);
         var box = new VBoxContainer(); box.AddThemeConstantOverride("separation", 10); pausePanel.AddChild(box);
 
         ovTitle = Lbl(box, 40, new Color(1f, 0.84f, 0.42f), HorizontalAlignment.Center);
@@ -228,7 +228,7 @@ public partial class Hud : CanvasLayer
         victory = new ColorRect(); victory.Color = new Color(1f, 0.82f, 0.4f, 0.55f); victory.MouseFilter = Control.MouseFilterEnum.Stop; victory.Visible = false;
         Full(victory); root.AddChild(victory);
         var cc = new CenterContainer(); Full(cc); cc.MouseFilter = Control.MouseFilterEnum.Ignore; victory.AddChild(cc);
-        var winPanel = new PanelContainer(); winPanel.AddThemeStyleboxOverride("panel", UiKit.PanelStyle(true)); cc.AddChild(winPanel);
+        var winPanel = new PanelContainer(); UiKit.StylePanel(winPanel, true); cc.AddChild(winPanel);
         var box = new VBoxContainer(); box.AddThemeConstantOverride("separation", 14); winPanel.AddChild(box);
         winH = Lbl(box, 40, Colors.White, HorizontalAlignment.Center);
         winH.AddThemeConstantOverride("outline_size", 10); winH.AddThemeColorOverride("font_outline_color", new Color(0.36f, 0.29f, 0.49f));

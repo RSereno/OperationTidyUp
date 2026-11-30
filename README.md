@@ -107,3 +107,9 @@ The shop list scrolls by dragging anywhere on it (a drag never buys an item), an
 - Mute and volume now live on the buses. The Settings pages (main menu and pause menu) have a volume slider under each of the Music and Sound effects buttons; volumes are saved in `save.cfg`.
 - The phone speaker button and the M key still toggle everything at once.
 - The main menu Settings page scrolls on short screens.
+
+## Theme and scenes (step 2 of the scenes migration)
+- `Themes/tidyup.tres` is the game's UI theme (registered in `project.godot` as the project theme). Open it in the editor to change colours, borders and corners. It holds the button looks as *type variations* (`ButtonGold`, `ButtonBlue`, `ButtonCream`, `CardCurrent`, `ShopOwned`, ...), the panels (`PanelDark`, `PanelLight`), the slider and the scroll bars.
+- `UiKit.cs` picks those variations automatically. If the theme file is missing or fails to load, it falls back to the same look built in code, so the game still works.
+- `Scenes/LevelCard.tscn` and `Scenes/ShopRow.tscn` are the level select card and the shop item row. Open them in the editor to move things around or change fonts; `LevelCard.cs` and `ShopRow.cs` only expose the nodes (`%IconSlot`, `%NameLabel`, ...) that `Menu.cs` fills in. Keep those unique names if you rename or rearrange nodes.
+- Still built in code (next slices): the page layout of the main menu, the pause menu and the victory screen.

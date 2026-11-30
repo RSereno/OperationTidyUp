@@ -1,19 +1,11 @@
 ; Engine configuration file.
-; It's best edited using the editor UI and not directly,
-; since the parameters that go here are not all obvious.
-;
-; Format:
-;   [section] ; section goes between []
-;   param=value ; assign values to parameters
-
 config_version=5
 
 [application]
 
-config/name="Android Tests - Operation Tidy-Up"
+config/name="Operation Tidy-Up"
 run/main_scene="res://Scenes/Main.tscn"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
-config/icon="uid://dqff66i0pjf31"
 
 [display]
 
@@ -24,6 +16,10 @@ window/handheld/orientation=6
 [dotnet]
 
 project/assembly_name="OperationTidyUp"
+
+[gui]
+
+theme/custom="res://Themes/tidyup.tres"
 
 [rendering]
 

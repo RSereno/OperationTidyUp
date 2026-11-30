@@ -10,7 +10,52 @@ public static class UiKit
     public static readonly Color Ink = new Color(0.29f, 0.2f, 0.4f);
     public static readonly Color Gold = new Color(1f, 0.84f, 0.42f);
 
-    // the rounded panel behind a page of buttons (dark = purple on the 3D backdrop, light = cream on the golden victory screen)
+    // ---- the project theme (Themes/tidyup.tres). Buttons and panels pick a "type variation" from it; when the theme file is
+    // missing or did not load, everything falls back to the same look built in code below.
+    public static bool ThemeOk
+    {
+        get { var t = ThemeDB.GetProjectTheme(); return t != null && t.HasStylebox("normal", "ButtonGold") && t.HasStylebox("panel", "PanelDark"); }
+    }
+
+    static bool themeLogged;
+    // prints once, at startup, which look is in use (see the Output panel)
+    public static void LogTheme()
+    {
+        if (themeLogged) return;
+        themeLogged = true;
+        if (ThemeOk) GD.Print("UiKit: theme Themes/tidyup.tres is active");
+        else GD.PrintErr("UiKit: Themes/tidyup.tres did not load (missing or invalid), using the look built in code");
+    }
+
+    static readonly string[] VariantNames = { "ButtonGold", "ButtonShop", "ButtonBlue", "ButtonWhite", "ButtonPink", "ButtonGrey", "ButtonGreen", "ButtonCream", "CardCurrent", "CardLocked", "ShopOwned", "ShopLocked" };
+    static readonly Color[] VariantColors =
+    {
+        new Color(1f, 0.84f, 0.42f), new Color(1f, 0.93f, 0.6f), new Color(0.8f, 0.9f, 1f), new Color(1f, 1f, 1f),
+        new Color(1f, 0.78f, 0.82f), new Color(0.9f, 0.9f, 0.95f), new Color(0.48f, 0.85f, 0.56f), new Color(1f, 0.96f, 0.88f),
+        new Color(1f, 0.9f, 0.55f), new Color(0.78f, 0.76f, 0.86f), new Color(0.82f, 0.95f, 0.84f), new Color(0.84f, 0.82f, 0.9f)
+    };
+
+    static string VariantFor(Color bg)
+    {
+        for (int i = 0; i < VariantNames.Length; i++) if (VariantColors[i].IsEqualApprox(bg)) return VariantNames[i];
+        return null;
+    }
+
+    // a panel behind a page: the PanelDark / PanelLight variation of the theme (or the code style as the fallback)
+    public static void StylePanel(PanelContainer p, bool light = false)
+    {
+        if (ThemeOk) p.ThemeTypeVariation = light ? "PanelLight" : "PanelDark";
+        else p.AddThemeStyleboxOverride("panel", PanelStyle(light));
+    }
+
+    // change the colour of a button after the fact (locked / current / owned states): a theme variation, or the code style
+    public static void Recolor(Button b, string variation, Color fallbackBg, int radius)
+    {
+        if (ThemeOk) b.ThemeTypeVariation = variation;
+        else ApplyStyles(b, fallbackBg, radius);
+    }
+
+    // the rounded panel behind a page of buttons (code fallback) (dark = purple on the 3D backdrop, light = cream on the golden victory screen)
     public static StyleBoxFlat PanelStyle(bool light = false)
     {
         var s = new StyleBoxFlat();
@@ -49,13 +94,24 @@ public static class UiKit
     public static void StyleButton(Button b, Color bg, Color fg, int fontSize, bool focusable, int radius = 16)
     {
         b.AddThemeFontSizeOverride("font_size", fontSize);
-        b.AddThemeColorOverride("font_color", fg);
-        b.AddThemeColorOverride("font_hover_color", fg);
-        b.AddThemeColorOverride("font_pressed_color", fg);
-        b.AddThemeColorOverride("font_focus_color", fg);
-        b.AddThemeColorOverride("font_disabled_color", new Color(fg.R, fg.G, fg.B, 0.5f));
-        ApplyStyles(b, bg, radius);
-        if (!focusable) { b.FocusMode = Control.FocusModeEnum.None; b.AddThemeStyleboxOverride("focus", (StyleBox)b.GetThemeStylebox("normal")); }
+        string variant = ThemeOk ? VariantFor(bg) : null;
+        if (variant != null) b.ThemeTypeVariation = variant;      // colours, borders and states all come from the theme
+        else
+        {
+            b.AddThemeColorOverride("font_color", fg);
+            b.AddThemeColorOverride("font_hover_color", fg);
+            b.AddThemeColorOverride("font_pressed_color", fg);
+            b.AddThemeColorOverride("font_focus_color", fg);
+            b.AddThemeColorOverride("font_disabled_color", new Color(fg.R, fg.G, fg.B, 0.5f));
+            ApplyStyles(b, bg, radius);
+        }
+        Hook(b, focusable);
+    }
+
+    // hover grow, focus handling and the click sound (the look itself comes from the theme or from StyleButton)
+    public static void Hook(Button b, bool focusable)
+    {
+        if (!focusable) { b.FocusMode = Control.FocusModeEnum.None; if (!ThemeOk) b.AddThemeStyleboxOverride("focus", (StyleBox)b.GetThemeStylebox("normal")); else b.AddThemeStyleboxOverride("focus", new StyleBoxEmpty()); }
         b.MouseEntered += () => Hover(b, true, true);
         b.MouseExited += () => Hover(b, false, false);
         b.FocusEntered += () => Hover(b, true, false);
@@ -79,13 +135,16 @@ public static class UiKit
         var s = new HSlider();
         s.MinValue = 0.0; s.MaxValue = 1.0; s.Step = 0.05; s.Value = value;
         s.CustomMinimumSize = new Vector2(width, 32f);
-        var track = new StyleBoxFlat(); track.BgColor = new Color(1f, 1f, 1f, 0.25f); track.SetCornerRadiusAll(6);
-        track.ContentMarginTop = 5f; track.ContentMarginBottom = 5f;
-        var fill = new StyleBoxFlat(); fill.BgColor = Gold; fill.SetCornerRadiusAll(6);
-        fill.ContentMarginTop = 5f; fill.ContentMarginBottom = 5f;
-        s.AddThemeStyleboxOverride("slider", track);
-        s.AddThemeStyleboxOverride("grabber_area", fill);
-        s.AddThemeStyleboxOverride("grabber_area_highlight", fill);
+        if (!ThemeOk)      // with the theme, the HSlider styles come from Themes/tidyup.tres
+        {
+            var track = new StyleBoxFlat(); track.BgColor = new Color(1f, 1f, 1f, 0.25f); track.SetCornerRadiusAll(6);
+            track.ContentMarginTop = 5f; track.ContentMarginBottom = 5f;
+            var fill = new StyleBoxFlat(); fill.BgColor = Gold; fill.SetCornerRadiusAll(6);
+            fill.ContentMarginTop = 5f; fill.ContentMarginBottom = 5f;
+            s.AddThemeStyleboxOverride("slider", track);
+            s.AddThemeStyleboxOverride("grabber_area", fill);
+            s.AddThemeStyleboxOverride("grabber_area_highlight", fill);
+        }
         s.ValueChanged += v => { if (onChange != null) onChange((float)v); };
         s.DragEnded += changed => { if (onDone != null) onDone(); };
         parent.AddChild(s);

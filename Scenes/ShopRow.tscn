@@ -1,0 +1,71 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/ShopRow.cs" id="1_row"]
+
+[node name="ShopRow" type="Button"]
+custom_minimum_size = Vector2(420, 84)
+theme_type_variation = &"ButtonCream"
+script = ExtResource("1_row")
+
+[node name="Margin" type="MarginContainer" parent="."]
+mouse_filter = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="Row" type="HBoxContainer" parent="Margin"]
+mouse_filter = 2
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="IconSlot" type="CenterContainer" parent="Margin/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 64)
+mouse_filter = 2
+layout_mode = 2
+
+[node name="Texts" type="VBoxContainer" parent="Margin/Row"]
+mouse_filter = 2
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="NameLabel" type="Label" parent="Margin/Row/Texts"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.29, 0.2, 0.4, 1)
+theme_override_font_sizes/font_size = 17
+
+[node name="DescLabel" type="Label" parent="Margin/Row/Texts"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.33, 0.55, 1)
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="PriceBox" type="HBoxContainer" parent="Margin/Row"]
+custom_minimum_size = Vector2(84, 0)
+mouse_filter = 2
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 2
+
+[node name="CoinSlot" type="CenterContainer" parent="Margin/Row/PriceBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(22, 22)
+mouse_filter = 2
+layout_mode = 2
+
+[node name="PriceLabel" type="Label" parent="Margin/Row/PriceBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.29, 0.2, 0.4, 1)
+theme_override_font_sizes/font_size = 16
