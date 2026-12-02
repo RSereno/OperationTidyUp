@@ -53,6 +53,35 @@ public partial class IconView : Control
         Color brown = H("#8a5a35"), steel = H("#9aa7b5"), dark = H("#7d8996"), white = Colors.White;
         switch (Key)
         {
+            case "power":
+                Arc(0.5f, 0.54f, 0.26f, -Mathf.Pi * 0.3f, Mathf.Pi * 1.3f, 0.09f, white);
+                L(0.5f, 0.18f, 0.5f, 0.5f, 0.09f, white);
+                break;
+            case "gear":
+                for (int i = 0; i < 8; i++)
+                {
+                    float a = i * Mathf.Tau / 8f;
+                    L(0.5f + Mathf.Cos(a) * 0.24f, 0.5f + Mathf.Sin(a) * 0.24f, 0.5f + Mathf.Cos(a) * 0.37f, 0.5f + Mathf.Sin(a) * 0.37f, 0.12f, white);
+                }
+                C(0.5f, 0.5f, 0.28f, white); C(0.5f, 0.5f, 0.12f, H("#4a7cf0"));
+                break;
+            case "flag_en":    // United Kingdom
+                R(0.06f, 0.2f, 0.88f, 0.6f, H("#1b3a8f"));
+                L(0.06f, 0.2f, 0.94f, 0.8f, 0.09f, white); L(0.06f, 0.8f, 0.94f, 0.2f, 0.09f, white);
+                L(0.06f, 0.2f, 0.94f, 0.8f, 0.035f, H("#d02535")); L(0.06f, 0.8f, 0.94f, 0.2f, 0.035f, H("#d02535"));
+                R(0.06f, 0.42f, 0.88f, 0.16f, white); R(0.43f, 0.2f, 0.14f, 0.6f, white);
+                R(0.06f, 0.457f, 0.88f, 0.086f, H("#d02535")); R(0.465f, 0.2f, 0.07f, 0.6f, H("#d02535"));
+                break;
+            case "flag_pt":    // Portugal
+                R(0.06f, 0.2f, 0.88f, 0.6f, H("#d02535"));
+                R(0.06f, 0.2f, 0.35f, 0.6f, H("#1b8a43"));
+                C(0.41f, 0.5f, 0.15f, H("#f6d138")); C(0.41f, 0.5f, 0.09f, H("#d02535")); C(0.41f, 0.5f, 0.045f, white);
+                break;
+            case "globe":
+                Arc(0.5f, 0.5f, 0.33f, 0f, Mathf.Tau, 0.07f, white);
+                Arc(0.5f, 0.5f, 0.15f, 0f, Mathf.Tau, 0.05f, white);
+                L(0.17f, 0.5f, 0.83f, 0.5f, 0.05f, white); L(0.5f, 0.17f, 0.5f, 0.83f, 0.05f, white);
+                break;
             case "lvl1":   // sofa
                 R(0.2f, 0.33f, 0.6f, 0.27f, H("#b94a43"));
                 R(0.14f, 0.55f, 0.72f, 0.2f, H("#d9695e"));

@@ -133,3 +133,12 @@ He now wears a cleaning apron and bright yellow rubber gloves, holds a mop in hi
 The cutscenes follow the written storyboard: intro, before/after levels 1-4, and two endings chosen by the strikes of the final inspection
 (0 strikes = "The Usual Luck", 1-2 strikes = "The Redemption"), then a credits card with the game title. All captions are in `Scripts/Loc.cs` (`cut_*`, EN + PT-PT);
 shots live in `Cutscene.BuildShots()`. Still skippable at any time (Skip button, Esc, or click/Space for the next shot).
+
+## Star Birds inspired menus
+The look follows the reference screenshots (the layout and colours only; all art is original): a violet side bar on the left with the title, an inner rounded panel with
+the main buttons (Play, Continue, How to play) and round buttons at the bottom (quit, language, settings). Level select, settings, how to play and the shop open as
+panels on the right, with a dark pill title and a dark list area. On narrow phone screens only one of the two is shown at a time. Buttons are chunky blue with a darker lip,
+white bold text (Poppins Bold in `fonts/`, OFL licence; delete it to use the default font).
+- Colours and shapes: `Themes/tidyup.tres` (new variations PanelSide, PanelInner, PanelList, Pill, PanelCap).
+- The language button shows the flag of the current language (`flag_en` / `flag_pt`; put your own PNGs in `art/ui/` to replace the drawn ones).
+- Layout: `Scripts/Menu.cs` (`Fit()` decides wide / narrow). The in-game pause and victory panels pick up the new colours automatically.
