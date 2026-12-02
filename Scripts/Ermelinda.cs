@@ -49,6 +49,9 @@ public partial class Ermelinda : Node3D
             Gfx.Ring(this, 0.05f, 0.008f, Cfg.Hex("#3a3550"), new Vector3(s * 0.065f, 1.52f, 0.165f), 1f, false).RotationDegrees = new Vector3(90f, 0f, 0f);
         }
         Gfx.Box(this, new Vector3(0.1f, 0.012f, 0.01f), Cfg.Hex("#b3405a"), new Vector3(0f, 1.43f, 0.165f));     // lips
+        // white shoes peeking out under the dress
+        Gfx.Box(this, new Vector3(0.12f, 0.06f, 0.2f), Colors.White, new Vector3(-0.12f, 0.03f, 0.46f));
+        Gfx.Box(this, new Vector3(0.12f, 0.06f, 0.2f), Colors.White, new Vector3(0.12f, 0.03f, 0.46f));
         // handbag on the left arm
         Gfx.Cyl(this, 0.03f, 0.03f, 0.55f, purple, new Vector3(-0.3f, 1.05f, 0f), 1f, false, 8);
         Gfx.Box(this, new Vector3(0.28f, 0.22f, 0.12f), Cfg.Hex("#c0392b"), new Vector3(-0.3f, 0.7f, 0.05f));
@@ -70,7 +73,7 @@ public partial class Ermelinda : Node3D
 
     // used by the cutscenes
     public void SetArm(float x) { if (armPivot != null) armPivot.Rotation = new Vector3(x, 0f, 0f); }
-    public void ShowBang(bool on) { if (bang != null) { bang.Text = "!"; bang.Visible = on; } }
+    public void ShowBang(bool on, string text = "!") { if (bang != null) { bang.Text = text; bang.Visible = on; } }
 
     public void Relabel() { if (nameL != null) nameL.Text = Loc.T("ermelinda"); }
 

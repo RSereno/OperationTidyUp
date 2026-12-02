@@ -125,3 +125,11 @@ Short 3D scenes played inside the real level, driven by `Scripts/Cutscene.cs` (o
 - Captions are `cut_*` keys in `Loc.cs` (EN + PT-PT). Shots are listed in `BuildShots()`; each is a camera start / end, a look-at start / end, a duration, a caption and an optional action.
 - The scenes use a built-in Sr. Custódio model (boxes and spheres), the real Buba and a second Dona Ermelinda. Actors stand on an open spot found near the player start (`PickStage()`).
 - If anything throws, the cutscene is skipped and the game carries on (the error is printed in the Output panel).
+
+## Sr. Custódio in the cutscenes
+He now wears a cleaning apron and bright yellow rubber gloves, holds a mop in his left hand and has a panicked face (huge eyes, raised eyebrows, open mouth, sweat drops, messy hair). He is built in `BuildHero()` in `Cutscene.cs`.
+
+## Cutscene script (v2)
+The cutscenes follow the written storyboard: intro, before/after levels 1-4, and two endings chosen by the strikes of the final inspection
+(0 strikes = "The Usual Luck", 1-2 strikes = "The Redemption"), then a credits card with the game title. All captions are in `Scripts/Loc.cs` (`cut_*`, EN + PT-PT);
+shots live in `Cutscene.BuildShots()`. Still skippable at any time (Skip button, Esc, or click/Space for the next shot).
