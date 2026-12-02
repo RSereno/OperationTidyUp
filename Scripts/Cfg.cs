@@ -3,6 +3,7 @@ using Godot;
 // Game constants, ported 1:1 from the HTML prototype.
 public static class Cfg
 {
+    public const string Repo = "RSereno/OperationTidyUp";      // GitHub repository checked for new releases (UpdateCheck.cs)
     public const float RoomX = 9f, RoomZ = 6.5f, RoomH = 3.2f;
     public const float Eye = 1.6f, PlayerR = 0.35f, BubaR = 0.45f, Reach = 1.9f;
     public const float WalkSpeed = 3.6f, CarrySlow = 0.72f;

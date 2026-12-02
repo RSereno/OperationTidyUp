@@ -18,6 +18,8 @@ public partial class MainMenu : CanvasLayer
     Label coinsL;
     Button shopBtn, back3;
     Label titleL, subL;
+    Button updBtn;
+    Control topSp, midSp, botSp;
     Button playBtn, levelsBtn, settingsBtn, quitBtn, globeBtn;
     Button langBtn, musicBtn, sfxBtn, miniBtn, back1, back2;
     GridContainer levelGrid;
@@ -62,6 +64,8 @@ public partial class MainMenu : CanvasLayer
         sideScroll.AddChild(sideCol);
         titleL = Lbl(sideCol, 40, Colors.White); titleL.AddThemeConstantOverride("outline_size", 12); titleL.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         subL = Lbl(sideCol, 20, Soft); subL.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        topSp = new Control(); topSp.SizeFlagsVertical = Control.SizeFlags.ExpandFill; topSp.MouseFilter = Control.MouseFilterEnum.Ignore; sideCol.AddChild(topSp);
+        sideCol.MoveChild(topSp, 0);       // above the title: pushes everything to the vertical centre on portrait screens
         var inner = new PanelContainer(); UiKit.Panel(inner, "PanelInner"); sideCol.AddChild(inner);
         pageMain = Page(inner);
 
@@ -75,12 +79,17 @@ public partial class MainMenu : CanvasLayer
         levelsBtn = Btn(pageMain, new Color(0.8f, 0.9f, 1f), 18, 300f, 50f, () => g.PlayLevel(Save.Unlocked)); // Continue -> latest unlocked level
         shopBtn = new Button();                                                                                 // the shop is only reachable from the pause / end-of-level screens
         howBtn = Btn(pageMain, new Color(0.8f, 0.9f, 1f), 18, 300f, 50f, () => Show(4));
-        var spacer = new Control(); spacer.SizeFlagsVertical = Control.SizeFlags.ExpandFill; spacer.MouseFilter = Control.MouseFilterEnum.Ignore; sideCol.AddChild(spacer);
+        midSp = new Control(); midSp.SizeFlagsVertical = Control.SizeFlags.ExpandFill; midSp.MouseFilter = Control.MouseFilterEnum.Ignore; sideCol.AddChild(midSp);
         var bottom = new HBoxContainer(); bottom.AddThemeConstantOverride("separation", 14); bottom.Alignment = BoxContainer.AlignmentMode.Center; sideCol.AddChild(bottom);
         quitBtn = RoundBtn(bottom, new Color(1f, 0.78f, 0.82f), "power", () => g.GetTree().Quit());
         quitBtn.Visible = OS.GetName() != "Android" && OS.GetName() != "iOS";
         globeBtn = RoundBtn(bottom, new Color(0.8f, 0.9f, 1f), "flag_" + Loc.Lang, () => Loc.Toggle());
         settingsBtn = RoundBtn(bottom, new Color(0.8f, 0.9f, 1f), "gear", () => Show(2));
+        updBtn = new Button(); updBtn.Visible = false;
+        UiKit.StyleButton(updBtn, new Color(0.48f, 0.85f, 0.56f), Ink, 16, true, 18);
+        updBtn.Pressed += () => { if (UpdateCheck.Url != "") OS.ShellOpen(UpdateCheck.Url); };
+        sideCol.AddChild(updBtn);
+        botSp = new Control(); botSp.SizeFlagsVertical = Control.SizeFlags.ExpandFill; botSp.MouseFilter = Control.MouseFilterEnum.Ignore; sideCol.AddChild(botSp);
 
         // ---- level select: one card per level
         levelsT = Pill(pageLevels, 28);
@@ -159,6 +168,7 @@ public partial class MainMenu : CanvasLayer
 
         Loc.Changed += Relabel;
         g.GetViewport().SizeChanged += Fit;
+        if (!shopOnly) UpdateCheck.Run(this, () => { if (IsInsideTree()) { Relabel(); Fit(); } });
         Show(shopOnly ? 3 : 0);
         Relabel();
         if (g.Ui != null) g.Ui.Visible = false;
@@ -213,6 +223,8 @@ public partial class MainMenu : CanvasLayer
         // side bar: always shown on wide screens; on narrow ones only for the main page
         side.Visible = !shopOnly && (wide || page == 0);
         side.OffsetRight = sideW; side.OffsetLeft = 0f;
+        // landscape: title on top and the round buttons at the bottom; portrait / narrow: the whole block is centred
+        topSp.Visible = !wide; botSp.Visible = !wide; midSp.Visible = wide;
         panel.Visible = page != 0;
         regionC.OffsetLeft = wide ? sideW : 0f;
         float availW = wide ? v.X - sideW : v.X;
@@ -301,6 +313,8 @@ public partial class MainMenu : CanvasLayer
             lc.Disabled = !open;
             UiKit.Recolor(lc, !open ? "CardLocked" : (cur ? "CardCurrent" : "ButtonCream"), !open ? new Color(0.78f, 0.76f, 0.86f) : (cur ? new Color(1f, 0.9f, 0.55f) : new Color(1f, 0.96f, 0.88f)), 18);
         }
+        updBtn.Visible = UpdateCheck.Newer && !shopOnly;
+        updBtn.Text = Loc.T("upd_new", ("v", UpdateCheck.Latest));
         // the language button shows the flag of the language in use
         string fk = "flag_" + Loc.Lang;
         if (globeBtn.HasMeta("flag") ? (string)globeBtn.GetMeta("flag") != fk : true)

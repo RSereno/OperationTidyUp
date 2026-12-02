@@ -142,3 +142,10 @@ white bold text (Poppins Bold in `fonts/`, OFL licence; delete it to use the def
 - Colours and shapes: `Themes/tidyup.tres` (new variations PanelSide, PanelInner, PanelList, Pill, PanelCap).
 - The language button shows the flag of the current language (`flag_en` / `flag_pt`; put your own PNGs in `art/ui/` to replace the drawn ones).
 - Layout: `Scripts/Menu.cs` (`Fit()` decides wide / narrow). The in-game pause and victory panels pick up the new colours automatically.
+
+## Update check
+On the main menu the game asks GitHub (once per run, silently) for the latest release of `Cfg.Repo` (`RSereno/OperationTidyUp`). If its tag is newer than the game's version
+(`application/config/version` in project.godot, currently 0.66), a green "New version" button appears in the side bar and opens the release page.
+- Bump `config/version` for every release (tag `v0.67` -> `0.67`), otherwise the game thinks it is outdated or up to date incorrectly.
+- Android needs the **Internet** permission enabled in the export preset (Permissions > Internet). The repository must be public for the check to work.
+- On portrait / narrow screens the menu block is now centred vertically instead of sitting at the top.
