@@ -1320,7 +1320,7 @@ public partial class Main : Node3D
         Input.MouseMode = Input.MouseModeEnum.Visible;
         if (Touch != null) Touch.Reset();
         int token = runId;
-        string scene = Cfg.Lvl.No >= Cfg.MaxLevel ? "ending" : "post" + Cfg.Lvl.No;
+        string scene = Cfg.Lvl.No >= Cfg.MaxLevel ? (Strikes == 0 ? "endingA" : "endingB") : "post" + Cfg.Lvl.No;
         GetTree().CreateTimer(0.7).Timeout += () =>
         {
             if (token != runId || Mode != GameMode.Won) return;
