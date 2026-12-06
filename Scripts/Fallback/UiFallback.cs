@@ -25,6 +25,7 @@ public static class UiFallback
         {
             case "PanelSide": s.BgColor = new Color(0.27f, 0f, 0.84f); s.BorderWidthRight = 6; s.BorderColor = new Color(0.45f, 0.53f, 1f); s.ContentMarginLeft = 28f; s.ContentMarginRight = 28f; s.ContentMarginTop = 24f; s.ContentMarginBottom = 24f; break;
             case "PanelInner": s.BgColor = new Color(0.33f, 0.09f, 0.91f); s.SetCornerRadiusAll(30); s.SetContentMarginAll(22f); break;
+            case "PanelPhone": s.BgColor = new Color(0.09f, 0.07f, 0.23f); s.SetCornerRadiusAll(46); s.SetBorderWidthAll(10); s.BorderColor = new Color(0.03f, 0.02f, 0.1f); s.ContentMarginLeft = 18f; s.ContentMarginRight = 18f; s.ContentMarginTop = 16f; s.ContentMarginBottom = 16f; break;
             case "PanelList": s.BgColor = new Color(0.1f, 0.03f, 0.44f); s.SetCornerRadiusAll(26); s.SetContentMarginAll(14f); break;
             case "Pill": s.BgColor = new Color(0.21f, 0.03f, 0.69f); s.SetCornerRadiusAll(22); s.ContentMarginLeft = 28f; s.ContentMarginRight = 28f; s.ContentMarginTop = 6f; s.ContentMarginBottom = 6f; break;
             case "PanelCap": s.BgColor = new Color(0.07f, 0.02f, 0.3f, 0.82f); s.SetCornerRadiusAll(22); s.ContentMarginLeft = 22f; s.ContentMarginRight = 22f; s.ContentMarginTop = 12f; s.ContentMarginBottom = 12f; break;

@@ -29,6 +29,22 @@ jobs:
         with:
           lfs: true
 
+      # On a release tag (v0.71 -> 0.71) put the version into the game and the APK, so the in-game update check
+      # and Android's version name/code always match the release. Normal branch builds keep the value in the repo.
+      - name: Set version from the release tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          IFS=. read -r MAJ MIN PAT <<< "$VERSION"
+          CODE=$(( 10#${MAJ:-0} * 10000 + 10#${MIN:-0} * 100 + 10#${PAT:-0} ))
+          cd "$PROJECT_PATH"
+          sed -i "s|^config/version=.*|config/version=\"${VERSION}\"|" project.godot
+          sed -i "s|^version/name=.*|version/name=\"${VERSION}\"|" export_presets.cfg
+          sed -i "s|^version/code=.*|version/code=${CODE}|" export_presets.cfg
+          grep -n '^config/version' project.godot
+          grep -n '^version/' export_presets.cfg || true
+
       - name: Set up export templates
         run: |
           mkdir -v -p ~/.local/share/godot/export_templates/

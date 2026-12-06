@@ -18,6 +18,8 @@ public partial class MainMenu : CanvasLayer
     Label coinsL;
     Button shopBtn, back3;
     Label titleL, subL;
+    Button updBtn;
+    Control topSp, midSp, botSp;
     Button playBtn, levelsBtn, settingsBtn, quitBtn, globeBtn;
     Button langBtn, musicBtn, sfxBtn, miniBtn, back1, back2;
     GridContainer levelGrid;
@@ -29,6 +31,12 @@ public partial class MainMenu : CanvasLayer
     const float ScrollBarW = 28f;
 
     ScrollContainer shopScroll, settingsScroll;
+    GridContainer shopList;
+    Label appTitle, appSub, toastL;
+    PanelContainer toast;
+    Control notch;
+    readonly List<Control> gloves = new List<Control>();      // the yellow gloves holding the phone in the shop
+    Tween toastTw;
     readonly List<HSlider> sliders = new List<HSlider>();
     bool shopOnly;
     int page;
@@ -46,12 +54,20 @@ public partial class MainMenu : CanvasLayer
         root.MouseFilter = Control.MouseFilterEnum.Stop;
         AddChild(root);
 
+        if (shopOnly) { for (int i = 0; i < 2; i++) gloves.Add(Hand(root, 74f, 190f, 34)); }   // palms, behind the phone
+
         // the pages open in the area to the right of the side bar (or on their own in the shop / on narrow screens)
         regionC = new CenterContainer(); regionC.SetAnchorsPreset(Control.LayoutPreset.FullRect); regionC.MouseFilter = Control.MouseFilterEnum.Ignore;
         root.AddChild(regionC);
         panel = new PanelContainer();
-        UiKit.StylePanel(panel);
+        if (shopOnly) UiKit.Panel(panel, "PanelPhone"); else UiKit.StylePanel(panel);
         regionC.AddChild(panel);
+        if (shopOnly)
+        {
+            for (int i = 0; i < 2; i++) gloves.Add(Hand(root, 46f, 46f, 23));                  // thumbs, on the phone
+            panel.Resized += () => Callable.From(PlaceGloves).CallDeferred();
+            panel.Resized += () => panel.PivotOffset = panel.Size / 2f;
+        }
 
         // ---- the side bar: title, the main buttons in an inner panel, and round buttons at the bottom
         side = new PanelContainer(); UiKit.Panel(side, "PanelSide");
@@ -62,6 +78,8 @@ public partial class MainMenu : CanvasLayer
         sideScroll.AddChild(sideCol);
         titleL = Lbl(sideCol, 40, Colors.White); titleL.AddThemeConstantOverride("outline_size", 12); titleL.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         subL = Lbl(sideCol, 20, Soft); subL.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        topSp = new Control(); topSp.SizeFlagsVertical = Control.SizeFlags.ExpandFill; topSp.MouseFilter = Control.MouseFilterEnum.Ignore; sideCol.AddChild(topSp);
+        sideCol.MoveChild(topSp, 0);       // above the title: pushes everything to the vertical centre on portrait screens
         var inner = new PanelContainer(); UiKit.Panel(inner, "PanelInner"); sideCol.AddChild(inner);
         pageMain = Page(inner);
 
@@ -75,12 +93,17 @@ public partial class MainMenu : CanvasLayer
         levelsBtn = Btn(pageMain, new Color(0.8f, 0.9f, 1f), 18, 300f, 50f, () => g.PlayLevel(Save.Unlocked)); // Continue -> latest unlocked level
         shopBtn = new Button();                                                                                 // the shop is only reachable from the pause / end-of-level screens
         howBtn = Btn(pageMain, new Color(0.8f, 0.9f, 1f), 18, 300f, 50f, () => Show(4));
-        var spacer = new Control(); spacer.SizeFlagsVertical = Control.SizeFlags.ExpandFill; spacer.MouseFilter = Control.MouseFilterEnum.Ignore; sideCol.AddChild(spacer);
+        midSp = new Control(); midSp.SizeFlagsVertical = Control.SizeFlags.ExpandFill; midSp.MouseFilter = Control.MouseFilterEnum.Ignore; sideCol.AddChild(midSp);
         var bottom = new HBoxContainer(); bottom.AddThemeConstantOverride("separation", 14); bottom.Alignment = BoxContainer.AlignmentMode.Center; sideCol.AddChild(bottom);
         quitBtn = RoundBtn(bottom, new Color(1f, 0.78f, 0.82f), "power", () => g.GetTree().Quit());
         quitBtn.Visible = OS.GetName() != "Android" && OS.GetName() != "iOS";
         globeBtn = RoundBtn(bottom, new Color(0.8f, 0.9f, 1f), "flag_" + Loc.Lang, () => Loc.Toggle());
         settingsBtn = RoundBtn(bottom, new Color(0.8f, 0.9f, 1f), "gear", () => Show(2));
+        updBtn = new Button(); updBtn.Visible = false;
+        UiKit.StyleButton(updBtn, new Color(0.48f, 0.85f, 0.56f), Ink, 16, true, 18);
+        updBtn.Pressed += () => { if (UpdateCheck.Url != "") OS.ShellOpen(UpdateCheck.Url); };
+        sideCol.AddChild(updBtn);
+        botSp = new Control(); botSp.SizeFlagsVertical = Control.SizeFlags.ExpandFill; botSp.MouseFilter = Control.MouseFilterEnum.Ignore; sideCol.AddChild(botSp);
 
         // ---- level select: one card per level
         levelsT = Pill(pageLevels, 28);
@@ -101,11 +124,17 @@ public partial class MainMenu : CanvasLayer
         back1 = Btn(pageLevels, new Color(0.9f, 0.9f, 0.95f), 18, 340f, 46f, () => Show(0));
 
         // ---- shop
-        var hdrPill = new PanelContainer(); UiKit.Panel(hdrPill, "Pill"); hdrPill.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter; pageShop.AddChild(hdrPill);
+        // the shop is Custódio's phone: a notch, the TidyMart app bar with his coins, the items, and a home button
+        var notchRow = new HBoxContainer(); notchRow.Alignment = BoxContainer.AlignmentMode.Center; notchRow.MouseFilter = Control.MouseFilterEnum.Ignore; pageShop.AddChild(notchRow);
+        notch = Round(notchRow, new Color(0.02f, 0.01f, 0.1f), 96f, 16f, 8);
+        var appBar = new HBoxContainer(); appBar.AddThemeConstantOverride("separation", 12); appBar.MouseFilter = Control.MouseFilterEnum.Ignore; pageShop.AddChild(appBar);
+        appTitle = Lbl(appBar, 26, Colors.White); appTitle.HorizontalAlignment = HorizontalAlignment.Left; appTitle.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        var hdrPill = new PanelContainer(); UiKit.Panel(hdrPill, "Pill"); hdrPill.MouseFilter = Control.MouseFilterEnum.Ignore; appBar.AddChild(hdrPill);
         var hdr = new HBoxContainer(); hdr.Alignment = BoxContainer.AlignmentMode.Center; hdr.AddThemeConstantOverride("separation", 8); hdr.MouseFilter = Control.MouseFilterEnum.Ignore;
         hdrPill.AddChild(hdr);
-        hdr.AddChild(UiKit.Icon("coin", 34f));
-        coinsL = Lbl(hdr, 24, UiKit.Gold);
+        hdr.AddChild(UiKit.Icon("coin", 30f));
+        coinsL = Lbl(hdr, 22, UiKit.Gold);
+        appSub = Lbl(pageShop, 13, Soft); appSub.HorizontalAlignment = HorizontalAlignment.Left;
         var shopListPanel = new PanelContainer(); UiKit.Panel(shopListPanel, "PanelList"); pageShop.AddChild(shopListPanel);
         shopScroll = new ScrollContainer();
         shopScroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled;
@@ -115,7 +144,7 @@ public partial class MainMenu : CanvasLayer
         var vsb = shopScroll.GetVScrollBar();
         vsb.CustomMinimumSize = new Vector2(ScrollBarW, 0f);
         if (!UiKit.ThemeOk) UiFallback.ScrollBarLook(vsb);      // with the theme these styles come from Themes/tidyup.tres
-        var shopList = new VBoxContainer(); shopList.AddThemeConstantOverride("separation", 8);
+        shopList = new GridContainer(); shopList.Columns = 1; shopList.AddThemeConstantOverride("h_separation", 8); shopList.AddThemeConstantOverride("v_separation", 8);
         shopList.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         shopScroll.AddChild(shopList);
         for (int i = 0; i < Shop.Items.Length; i++)
@@ -123,13 +152,13 @@ public partial class MainMenu : CanvasLayer
             var it = Shop.Items[i];
             var r = GD.Load<PackedScene>(RowScene).Instantiate<ShopRow>();      // Scenes/ShopRow.tscn
             UiKit.Hook(r, true);
-            r.Pressed += () => { if (suppressBuy) return; if (Shop.Buy(it)) { if (g.Audio != null) g.Audio.Ding(); Relabel(); } };
+            r.Pressed += () => { if (suppressBuy) return; if (Shop.Buy(it)) { if (g.Audio != null) g.Audio.Ding(); Relabel(); Delivered(); } };
             shopList.AddChild(r);
             r.IconSlot.AddChild(UiKit.Icon(it.Id, 60f));
             r.CoinSlot.AddChild(UiKit.Icon("coin", 22f));
             rows.Add(r);
         }
-        back3 = Btn(pageShop, new Color(0.9f, 0.9f, 0.95f), 18, 420f, 46f, () => { if (shopOnly) Close(); else Show(0); });
+        back3 = Btn(pageShop, new Color(0.9f, 0.9f, 0.95f), 18, 300f, 46f, () => { if (shopOnly) Close(); else Show(0); });
 
         // ---- how to play
         howTitleL = Pill(pageHow, 28);
@@ -159,6 +188,7 @@ public partial class MainMenu : CanvasLayer
 
         Loc.Changed += Relabel;
         g.GetViewport().SizeChanged += Fit;
+        if (!shopOnly) UpdateCheck.Run(this, () => { if (IsInsideTree()) { Relabel(); Fit(); } });
         Show(shopOnly ? 3 : 0);
         Relabel();
         if (g.Ui != null) g.Ui.Visible = false;
@@ -213,6 +243,8 @@ public partial class MainMenu : CanvasLayer
         // side bar: always shown on wide screens; on narrow ones only for the main page
         side.Visible = !shopOnly && (wide || page == 0);
         side.OffsetRight = sideW; side.OffsetLeft = 0f;
+        // landscape: title on top and the round buttons at the bottom; portrait / narrow: the whole block is centred
+        topSp.Visible = !wide; botSp.Visible = !wide; midSp.Visible = wide;
         panel.Visible = page != 0;
         regionC.OffsetLeft = wide ? sideW : 0f;
         float availW = wide ? v.X - sideW : v.X;
@@ -232,9 +264,13 @@ public partial class MainMenu : CanvasLayer
         float cardW = Mathf.Clamp((availW - 150f) / cols - 12f, 200f, 380f);
         foreach (var lc in cards) lc.CustomMinimumSize = new Vector2(cardW, compact ? 84f : 100f);
 
-        float rowW = Mathf.Clamp(availW - 150f - ScrollBarW, 230f, 480f);
+        int shopCols = shopOnly && compact && availW >= 760f ? 2 : 1;
+        shopList.Columns = shopCols;
+        float rowW = shopCols == 2 ? Mathf.Clamp((availW - 170f - ScrollBarW) / 2f - 4f, 230f, 380f) : Mathf.Clamp(availW - 150f - ScrollBarW, 230f, 400f);
         foreach (var r in rows) { r.CustomMinimumSize = new Vector2(rowW, 84f); r.DescLabel.CustomMinimumSize = new Vector2(Mathf.Max(100f, rowW - 64f - 84f - 60f), 0f); }
-        shopScroll.CustomMinimumSize = new Vector2(rowW + ScrollBarW, Mathf.Clamp(v.Y - 230f, 130f, 430f));
+        shopScroll.CustomMinimumSize = new Vector2(rowW * shopCols + 8f * (shopCols - 1) + ScrollBarW, Mathf.Clamp(v.Y - (compact ? 215f : 280f), 110f, 520f));
+        notch.Visible = !compact; appSub.Visible = !compact;
+        Callable.From(PlaceGloves).CallDeferred();
         float sw = Mathf.Clamp(availW - 130f, 200f, 360f);
         foreach (var sl in sliders) sl.CustomMinimumSize = new Vector2(sw, 32f);
         foreach (var b in new[] { langBtn, musicBtn, sfxBtn, miniBtn }) b.CustomMinimumSize = new Vector2(sw, b.CustomMinimumSize.Y);
@@ -255,6 +291,14 @@ public partial class MainMenu : CanvasLayer
         shown.Modulate = new Color(1f, 1f, 1f, 0f);
         var tw = shown.CreateTween();
         tw.TweenProperty(shown, "modulate", Colors.White, 0.18);
+        if (shopOnly)
+        {
+            // the phone is pulled out: it pops up from slightly below while the gloves fade in with it
+            shown.PivotOffset = shown.Size / 2f; shown.Scale = new Vector2(0.9f, 0.9f);
+            tw.Parallel().TweenProperty(shown, "scale", Vector2.One, 0.28).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+            foreach (var gl in gloves) { gl.Modulate = new Color(1f, 1f, 1f, 0f); tw.Parallel().TweenProperty(gl, "modulate", Colors.White, 0.28); }
+            if (g.Audio != null) g.Audio.Pop();
+        }
         if (g.IsTouch) return;
         Button first = null;
         if (p == 0) first = playBtn;
@@ -275,8 +319,9 @@ public partial class MainMenu : CanvasLayer
         howBtn.Text = Loc.T("how_title"); howTitleL.Text = Loc.T("how_title"); back4.Text = Loc.T("menu_back");
         howP1.Text = Loc.T("p1"); howP2.Text = Loc.T("p2"); howCtl.Text = Loc.T(g.IsTouch ? "touch" : "desk");
         levelsT.Text = Loc.T("menu_levels"); settingsT.Text = Loc.T("menu_settings");
-        coinsL.Text = Loc.T("shop_title", ("n", Save.Coins.ToString()));
-        back3.Text = Loc.T("menu_back");
+        coinsL.Text = Save.Coins.ToString();
+        appTitle.Text = Loc.T("shop_app"); appSub.Text = Loc.T("shop_sub");
+        back3.Text = Loc.T("shop_close");
         for (int i = 0; i < rows.Count; i++)
         {
             var it = Shop.Items[i]; var r = rows[i];
@@ -301,6 +346,8 @@ public partial class MainMenu : CanvasLayer
             lc.Disabled = !open;
             UiKit.Recolor(lc, !open ? "CardLocked" : (cur ? "CardCurrent" : "ButtonCream"), !open ? new Color(0.78f, 0.76f, 0.86f) : (cur ? new Color(1f, 0.9f, 0.55f) : new Color(1f, 0.96f, 0.88f)), 18);
         }
+        updBtn.Visible = UpdateCheck.Newer && !shopOnly;
+        updBtn.Text = Loc.T("upd_new", ("v", UpdateCheck.Latest));
         // the language button shows the flag of the language in use
         string fk = "flag_" + Loc.Lang;
         if (globeBtn.HasMeta("flag") ? (string)globeBtn.GetMeta("flag") != fk : true)
@@ -329,6 +376,61 @@ public partial class MainMenu : CanvasLayer
         l.MouseFilter = Control.MouseFilterEnum.Ignore;
         parent.AddChild(l);
         return l;
+    }
+
+    // a small rounded block (the phone's notch)
+    static Panel Round(Node parent, Color c, float w, float h, int radius)
+    {
+        var p = new Panel(); p.CustomMinimumSize = new Vector2(w, h); p.MouseFilter = Control.MouseFilterEnum.Ignore;
+        var sb = new StyleBoxFlat(); sb.BgColor = c; sb.SetCornerRadiusAll(radius); p.AddThemeStyleboxOverride("panel", sb);
+        parent.AddChild(p);
+        return p;
+    }
+
+    // a yellow rubber glove part (palm or thumb) of the hands that hold the phone
+    static Control Hand(Node parent, float w, float h, int radius)
+    {
+        var p = new Panel(); p.Size = new Vector2(w, h); p.MouseFilter = Control.MouseFilterEnum.Ignore;
+        var sb = new StyleBoxFlat(); sb.BgColor = new Color(1f, 0.82f, 0.12f); sb.SetCornerRadiusAll(radius);
+        sb.BorderColor = new Color(0.86f, 0.62f, 0.05f); sb.BorderWidthBottom = 5; sb.BorderWidthLeft = 3; sb.BorderWidthRight = 3; sb.BorderWidthTop = 3;
+        p.AddThemeStyleboxOverride("panel", sb);
+        parent.AddChild(p);
+        return p;
+    }
+
+    // puts the gloves on the phone's lower corners (palms outside the edge, thumbs on the bezel)
+    void PlaceGloves()
+    {
+        if (!shopOnly || gloves.Count < 4 || panel == null || !panel.IsInsideTree()) return;
+        Rect2 r = panel.GetGlobalRect();
+        float drop = Mathf.Min(120f, Mathf.Max(0f, g.GetViewport().GetVisibleRect().Size.Y - r.End.Y + 30f));
+        gloves[0].Position = new Vector2(r.Position.X - 52f, r.End.Y - 170f); gloves[0].Size = new Vector2(74f, 170f + drop);
+        gloves[1].Position = new Vector2(r.End.X - 22f, r.End.Y - 170f); gloves[1].Size = new Vector2(74f, 170f + drop);
+        gloves[2].Position = new Vector2(r.Position.X - 8f, r.End.Y - 150f);
+        gloves[3].Position = new Vector2(r.End.X - 38f, r.End.Y - 150f);
+    }
+
+    // "delivered to your door": a small bubble over the phone after every purchase
+    void Delivered()
+    {
+        if (toast == null)
+        {
+            toast = new PanelContainer(); UiKit.Panel(toast, "Pill"); toast.MouseFilter = Control.MouseFilterEnum.Ignore;
+            root.AddChild(toast);
+            toastL = Lbl(toast, 20, new Color(0.6f, 1f, 0.85f));
+        }
+        toastL.Text = Loc.T("shop_delivered");
+        toast.Visible = true;
+        Rect2 r = panel.GetGlobalRect();
+        float x = r.GetCenter().X - toast.GetCombinedMinimumSize().X / 2f, y = r.Position.Y + 70f;
+        toast.Position = new Vector2(x, y + 14f); toast.Modulate = new Color(1f, 1f, 1f, 0f);
+        if (toastTw != null && toastTw.IsValid()) toastTw.Kill();
+        toastTw = toast.CreateTween();
+        toastTw.TweenProperty(toast, "modulate", Colors.White, 0.15);
+        toastTw.Parallel().TweenProperty(toast, "position", new Vector2(x, y), 0.25).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        toastTw.TweenInterval(1.3);
+        toastTw.TweenProperty(toast, "modulate", new Color(1f, 1f, 1f, 0f), 0.35);
+        toastTw.TweenCallback(Callable.From(() => toast.Visible = false));
     }
 
     // a page title in a dark rounded pill
