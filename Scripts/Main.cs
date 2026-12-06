@@ -60,7 +60,7 @@ public partial class Main : Node3D
     float fvx, fvz, slipT, slipImm, slowT, bumpCd, shake, swingT, coolT, bob, mopT, scrubSnd, peek = 1f, actionBuf, msgT;
     Vector2 mv;
     int runId;
-    Node3D shovel, mop, scraper, spray, carried;
+    Node3D shovel, mop, scraper, spray, carried, mopModelA, mopModelB;
     public int Charges, RunCoins;
     bool twistDone;
     // level 4 boss
@@ -199,9 +199,10 @@ public partial class Main : Node3D
             Top(Gfx.Box(shovel, new Vector3(0.2f, 0.26f, 0.03f), Cfg.Hex("#9aa7b5"), new Vector3(0f, -0.55f, 0f)), 10);
             Top(Gfx.Box(shovel, new Vector3(0.22f, 0.04f, 0.05f), Cfg.Hex("#7d8996"), new Vector3(0f, -0.43f, 0f)), 10);
             Top(Gfx.Box(shovel, new Vector3(0.14f, 0.03f, 0.03f), Cfg.Hex("#b98b52"), new Vector3(0f, 0.47f, 0f)), 10);
-            Top(Gfx.Sphere(shovel, 0.06f, Cfg.Hex("#ffd23f"), new Vector3(0f, 0.3f, 0f), 1f, false, 10), 10);
-            Top(Gfx.Sphere(shovel, 0.06f, Cfg.Hex("#ffd23f"), new Vector3(0f, 0.05f, 0f), 1f, false, 10), 10);
         }
+        // the hands (yellow gloves) are drawn for the model and for the primitive shovel alike
+        Top(Gfx.Sphere(shovel, 0.06f, Cfg.Hex("#ffd23f"), new Vector3(0f, 0.3f, 0f), 1f, false, 10), 10);
+        Top(Gfx.Sphere(shovel, 0.06f, Cfg.Hex("#ffd23f"), new Vector3(0f, 0.05f, 0f), 1f, false, 10), 10);
         shovel.Scale = Vector3.One * 0.55f;
 
         // what sits on the shovel while carrying
@@ -220,12 +221,20 @@ public partial class Main : Node3D
 
         // mop (first person)
         mop = new Node3D(); cam.AddChild(mop);
-        Top(Gfx.Cyl(mop, 0.025f, 0.025f, 0.95f, Cfg.Hex("#b98b52"), Vector3.Zero, 1f, false, 8), 10);
-        Top(Gfx.Box(mop, new Vector3(0.34f, 0.07f, 0.14f), Cfg.Hex("#8892a0"), new Vector3(0f, -0.5f, 0f)), 10);
-        for (int i = -3; i <= 3; i++)
-            Top(Gfx.Box(mop, new Vector3(0.04f, 0.2f, 0.1f), Cfg.Hex(i % 2 != 0 ? "#e9f1fb" : "#c9dcf2"), new Vector3(i * 0.05f, -0.62f, 0f)), 10);
-        Top(Gfx.Sphere(mop, 0.06f, Cfg.Hex("#ffd23f"), new Vector3(0f, 0.3f, 0f), 1f, false, 10), 10);
-        Top(Gfx.Sphere(mop, 0.06f, Cfg.Hex("#ffd23f"), Vector3.Zero, 1f, false, 10), 10);
+        // art/tools/mop.glb (normal) and mop2.glb (super-absorbent, shown once bought); primitives when mop.glb is missing
+        mopModelA = Assets.PlaceUpright(mop, Assets.ToolDir + "mop.glb", 1.2f, new Vector3(0f, -0.12f, 0f));
+        mopModelB = mopModelA == null ? null : Assets.PlaceUpright(mop, Assets.ToolDir + "mop2.glb", 1.2f, new Vector3(0f, -0.12f, 0f));
+        if (mopModelA == null)
+        {
+            Top(Gfx.Cyl(mop, 0.025f, 0.025f, 0.95f, Cfg.Hex("#b98b52"), Vector3.Zero, 1f, false, 8), 10);
+            Top(Gfx.Box(mop, new Vector3(0.34f, 0.07f, 0.14f), Cfg.Hex("#8892a0"), new Vector3(0f, -0.5f, 0f)), 10);
+            for (int i = -3; i <= 3; i++)
+                Top(Gfx.Box(mop, new Vector3(0.04f, 0.2f, 0.1f), Cfg.Hex(i % 2 != 0 ? "#e9f1fb" : "#c9dcf2"), new Vector3(i * 0.05f, -0.62f, 0f)), 10);
+        }
+        // the hands (yellow gloves): on the grip of the model, or where they were on the primitive mop
+        float gy = mopModelA != null ? 0.27f : 0.3f, gy2 = mopModelA != null ? 0.07f : 0f;
+        Top(Gfx.Sphere(mop, 0.06f, Cfg.Hex("#ffd23f"), new Vector3(0f, gy, 0f), 1f, false, 10), 10);
+        Top(Gfx.Sphere(mop, 0.06f, Cfg.Hex("#ffd23f"), new Vector3(0f, gy2, 0f), 1f, false, 10), 10);
         mop.Scale = Vector3.One * 0.55f; mop.Visible = false;
 
         // scraper (first person): short handle and a wide flat blade
@@ -798,6 +807,7 @@ public partial class Main : Node3D
 
         bool mopOn = ToolSel == Tool.Mop, scrOn = ToolSel == Tool.Scraper, spOn = ToolSel == Tool.Spray;
         shovel.Visible = ToolSel == Tool.Shovel; mop.Visible = mopOn; scraper.Visible = scrOn; spray.Visible = spOn;
+        if (mopModelA != null) { bool sup = mopModelB != null && Shop.Has("mop2"); mopModelA.Visible = !sup; if (mopModelB != null) mopModelB.Visible = sup; }
         float swing = swingT > 0f ? Mathf.Sin((1f - swingT / 0.3f) * Mathf.Pi) : 0f;
         if (mopOn)
         {

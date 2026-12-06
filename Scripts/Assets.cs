@@ -172,6 +172,25 @@ public static class Assets
         return holder;
     }
 
+    // A hand tool model that is already modelled upright (handle along +Y, head at the bottom, like art/tools/mop.glb): no turning,
+    // only scaled so its height is `length` and centred on `centre` inside `parent`. Returns null if the file is missing.
+    public static Node3D PlaceUpright(Node parent, string path, float length, Vector3 centre)
+    {
+        Node3D inst = Spawn(path);
+        if (inst == null) return null;
+        bool any = false; Vector3 mn = Vector3.Zero, mx = Vector3.Zero;
+        Grow(inst, Transform3D.Identity, ref any, ref mn, ref mx);
+        if (!any || mx.Y - mn.Y < 1e-4f) { GD.PrintErr("Assets: empty tool model " + path); inst.QueueFree(); return null; }
+        float s = length / (mx.Y - mn.Y);
+        var holder = new Node3D();
+        holder.Scale = Vector3.One * s;
+        holder.Position = centre - s * (mn + mx) / 2f;
+        holder.AddChild(inst);
+        parent.AddChild(holder);
+        MakeLit(holder);
+        return holder;
+    }
+
     // Room shell from the wall / floor tiles. Returns false (and places nothing) when wall.glb is missing, so the caller keeps its boxes.
     // windowZ/windowW: a window piece on the west wall (windowPlaced tells the caller whether the model had one).
     public static bool BuildWalls(Node parent, float RX, float RZ, float RH, Color tint, float windowZ, float windowW, out bool windowPlaced)

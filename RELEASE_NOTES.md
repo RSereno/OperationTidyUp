@@ -11,6 +11,7 @@
 - **New menu look.** Violet side bar with the title and main buttons, round buttons for quit, language and settings, chunky blue buttons and dark list panels. The pause and victory screens use the same look.
 - **Language button shows a flag** (UK / Portugal) for the language in use.
 - **New menu font** (Poppins Bold).
+- **The shop is now Custódio's phone.** The "TidyMart" app pops up in his gloved hands with the game still visible behind it, and every purchase is "delivered to your door".
 - **Update check.** The main menu tells you when a newer version is available on GitHub, with a button to download it.
 
 ### Improved
@@ -38,6 +39,7 @@
 - **Novo visual dos menus.** Barra lateral violeta com o título e os botões principais, botões redondos para sair, idioma e definições, botões azuis robustos e painéis escuros. Os ecrãs de pausa e de vitória usam o mesmo visual.
 - **O botão do idioma mostra uma bandeira** (Reino Unido / Portugal) do idioma em uso.
 - **Novo tipo de letra** nos menus (Poppins Bold).
+- **A loja é agora o telemóvel do Custódio.** A app "TidyMart" aparece nas mãos enluvadas dele, com o jogo ainda visível por trás, e cada compra é "entregue à porta".
 - **Verificação de atualizações.** O menu principal avisa quando há uma versão mais recente no GitHub, com um botão para a descarregar.
 
 ### Melhorado

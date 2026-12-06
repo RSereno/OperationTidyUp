@@ -6,6 +6,7 @@
 /.godot/
 /import/
 export.cfg
+*.import
 
 # =========================
 # C# / .NET Ignores
